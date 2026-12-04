@@ -13,6 +13,7 @@ The question I was interested in was how did sitting trends change throughout th
 The original dataset contains 377,346 total rows across 60 participants, where a row represented each recorded minutes in 24 hours. However, to simplify this study, I converted the dataset from minutes into hours, where each person's recordings were averaged by clock hour and stored as the proportion of windows of where that label was known. If no window in the hour had a known label, the share was left missing instead of being set to 0. The new hourly dataset has 7,376 rows, one per participant-hour. 
 
 Here is a brief overview of features after the hourly conversion:
+
 | Column | Description |
 | --- | --- |
 | `uuid` | Participant ID |
@@ -153,6 +154,7 @@ The candidate features are all 228 sensor, phone-state, and temporal columns:
 However, a feature set of 228 is very large, with many predictors contributing very little to the actual model prediction. Therefore, a selection step is included in the model's pipeline that ranks every feature by the total loss reduction from all of its node splits, and only the top 30 reach the final model. Since the selector sits inside the pipeline, each cross-validation fold ranks features using only its own training participants.
 
 The 30 selected features come from these groups:
+
 | Group | Features kept |
 | --- | --- |
 | `watch_acceleration` | 9 |
