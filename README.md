@@ -1,12 +1,15 @@
 # Can Phone Sensors Detect How Much We Sit?
 
-**Trenton Pham** · DSC 80 project, UC San Diego
+**Trenton Pham** · Data Science @ UC San Diego · [GitHub](https://github.com/trenton-pham) · [LinkedIn](https://www.linkedin.com/in/trentonpham/)
 
 ## Introduction
 
 This project utilized the data from the [ExtraSensory study](http://extrasensory.ucsd.edu) at UC San Diego, where 60 people, containing students (undergraduate and graduate) and research assistants, carried their phones or smartwatches for approximately 1 week. The data was captured through the [ExtraSensory App](https://extrasensory.ucsd.edu/ExtraSensoryApp/), which recorded a 20-second sensor window in 1-minute intervals, along with participants labeling their tasks or positions.
 
-The question I was interested in was how did sitting trends change throughout the day, and can phone sensors predict the share of an hour that someone spends sitting? Normally, in corporate, a 9-5 job mainly comprises of tasks that can be done while seated, while service sector 9-5 jobs revolve around standing and labor intensive tasks. However, at a public-university like UC San Diego, these trends may deviate from a typical 9-5 due to a multitude of factors: walking distance, class schedules, workload, and major.
+The question I was interested in was how did sitting trends change throughout the day, and can phone sensors predict the share of an hour that someone spends sitting? Normally, in corporate, a 9-5 job mainly comprises of tasks that can be done while seated, while service sector 9-5 jobs revolve around standing and labor intensive tasks. At a public-university like UC San Diego, these trends may deviate from a typical 9-5 due to a multitude of factors: walking distance, class schedules, workload, and major.
+
+**Why does this matter?**
+Sitting for long periods of time is a common health concern, mainly for posture, blood circulation, and energy levels. If phone sensors are able to estimate sitting periods, an app could track it without asking for user-entries.
 
 ## Data Cleaning and Exploratory Data Analysis
 
@@ -45,17 +48,21 @@ The distribution of sitting share appears bimodal, where most hours fall under a
 Lastly, I wanted to evaluate the temporal trends of 3 columns: sitting, sleep, and walking:
 <iframe src="assets/activity-by-hour.html" width="800" height="600" frameborder="0"></iframe>
 
-Sitting share rises through the morning and stays between 56% and 68% from 10 AM to 5 PM. Sleep peaks at 4 AM. Additionally, people sit more during work hours than in the evening on weekdays, and the two are about equal on weekends.
+Sitting share rises through the morning and stays between 56% and 68% from 10 AM to 5 PM. Sleep peaks at 4 AM. Additionally, people sit more during work hours (9 AM to 5 PM) than in the evening (6 to 10 PM) on weekdays, and the two are about equal on weekends.
 
-| Day     |   12-6 AM |   6-9 AM |   9 AM-5 PM |   5-10 PM |   10 PM-12 AM |
-|:--------|----------:|---------:|------------:|----------:|--------------:|
-| Weekday |     0.085 |    0.235 |       0.643 |     0.617 |         0.438 |
-| Weekend |     0.117 |    0.167 |       0.567 |     0.573 |         0.494 |
+| Day     |   12-6 AM |   6-9 AM |   9 AM-5 PM |   5-6 PM |   6-10 PM |   10 PM-12 AM |
+|:--------|----------:|---------:|------------:|---------:|----------:|--------------:|
+| Weekday |     0.085 |    0.235 |       0.643 |    0.654 |     0.607 |         0.438 |
+| Weekend |     0.117 |    0.167 |       0.567 |    0.608 |     0.564 |         0.494 |
+
+The gap between weekday work hours and weekday evenings motivates the hypothesis test below.
 
 ## Assessment of Missingness
 
-`label:DRINKING__ALCOHOL_` is missing in 79% of hours. It could be NMAR if people report drinking differently while they are drinking.
+**Not Missing At Random (NMAR)**:
+`label:DRINKING__ALCOHOL_` is missing in 79% of hours, which could be NMAR if people report drinking differently while they are drinking. Potential metrics that could explain the missingness are a per-hour count of app prompts the participant ignored, or a self-reported "I was drinking but didn't log it" survey. With that data, the missingness would depend on observed columns, making it MAR. Additionally, participants who are drinking are less likely to touch the app due to numerous reasons, such as being out socially or being too drunk or hung over to report on the app.
 
+**Missing Completely At Random (MCAR) vs. Missing At Random (MAR) Assessment**:
 Smartwatch acceleration is missing in 31.1% of hours. Four permutation tests check whether that missingness depends on other columns.
 
 The first two tests compare missing rates between 2 groups of hours. Each participant gets a missing rate in each group, and the test statistic is the absolute value of the mean difference between a participant's two rates. The null distribution comes from flipping the sign of each participant's difference at random, 9,999 times.
@@ -102,7 +109,7 @@ I will be testing whether the mean sitting share in weekday work hours (9 AM to 
 
 - **Null hypothesis.** For each participant, the difference between their mean sitting share in weekday work hours and in weekday evening hours is equally likely to be positive or negative.
 - **Alternative hypothesis.** Sitting share is higher during work hours, meaning participants tend to sit less during evening hours.
-- **Test statistic.** Each participant's mean work share minus their mean evening share, averaged across participants so that everyone counts equally. The null distribution comes from flipping the sign of each participant's difference at random, 9,999 times.
+- **Test statistic.** Each participant's mean work share minus their mean evening share, averaged across participants so that everyone counts equally. The null distribution comes from flipping the sign of each participant's difference at random, 9,999 times. This is to ensure that the observations are paired and independent across people.
 
 The mean participant difference was 5.0 percentage points (p = 0.046), so the null is rejected at the 0.05 level, though narrowly. Pooled across all hours, sitting share was 64.3% at work and 60.7% in the evening. Only 32 of the 60 participants sat more at work, so about half the participants account for the gap. The data are observational, so this does not show that work causes sitting.
 
@@ -119,23 +126,23 @@ For this specific prediction, I decided to go with option 1 for multiple reasons
 1) Running all 377,346 rows is extremely time consuming on my specific machine, and often ends up crashing my kernel. Sampling participants can also be an option and may be an option explored in the future, but I prefer conducting a prediction problem with the population data given the small number of participants.
 2) I wanted to expand upon the hypothesis test done above, in order for the prediction problem to stay consistent with the overall project.
 
-The error metric will be RMSE in percentage points, and the data will be randomly split by participants into 80% training and 20% testing using `scikit-learn`'s `GroupShuffleSplit`. Therefore, the test set contains only people the model never saw. 
+Therefore, this is a regression problem.
+
+The error metric will be RMSE in percentage points, since it is in the same units as the outcome, and it punishes high-deviated predictions. Penalizing large misses in prediction matters when the outcome is in proportions, which is between 0 and 1. The data will be randomly split by participants into 80% training and 20% testing using `scikit-learn`'s `GroupShuffleSplit`. Therefore, the test set contains only people the model never saw. 
+
+Upon predicting `label:SITTING`, only the direct hourly sensor readings and the clock are known. This includes sensor averages (accelerometer, gyroscope, audio, location, smartwatch), phone state, recording count, and hour of day and weekday. Other self-reported activity labels such as `label:WALKING` or `label:SLEEPING` will not be included, since participants entered those at the same time as the sitting label. To ensure no leakage, no feature uses data from later hours, and the missing-value imputer learns hourly means from the training participants only.
 
 ## Baseline Model
 
-The baseline is a linear regression on two quantitative magnetometer features, the `raw_magnet` magnitude mean (`raw_magnet:magnitude_stats:mean`) and standard deviation (`raw_magnet:magnitude_stats:std`), plus hour of day (`hour_of_day`). The pipeline imputes missing sensor values with the training mean given the hour of day. Hour of day enters as a single number, so the baseline fits one straight-line trend across the day and misses the daily cycle, where sitting climbs from 6% at 3 AM to 64% at noon and falls back to 41% by 11 PM. Predictions are clipped to [0, 1], since a sitting share cannot fall outside that range.
+The baseline is a multiple linear regression model with 3 quantitative features as the feature set; no ordinal or nominal features, so encoding is not needed. This includes two magnetometer features, the `raw_magnet` magnitude mean (`raw_magnet:magnitude_stats:mean`) and standard deviation (`raw_magnet:magnitude_stats:std`), plus hour of day (`hour_of_day`). The pipeline imputes missing sensor values with the training mean given the hour of day. Hour of day enters as a single number, so the baseline fits one straight-line trend across the day and misses the daily cycle, where sitting climbs from 6% at 3 AM to 64% at noon and falls back to 41% by 11 PM. Predictions are clipped to [0, 1], since a sitting share cannot fall outside that range.
 
 On the test set, its RMSE is 38.13 percentage points and R² is 0.206.
 
-This baseline heavily suggests that the relationship between the feature set and outcome is not linear.
+This baseline is not good and can be improved upon, but it beats predicting the mean. The results of the linear model heavily suggests that the relationship between the current feature set and outcome is not linear.
 
 ## Final Model
 
-Now let's have some fun, shall we?
-
-Before selecting the final model, I wanted to perform model selection via cross-validation on two ensemble boosting models: XGBoost and LightGBM. 
-
-For the sake of time efficiency, I decided to choose LightGBM over XGBoost since the difference in cross-validation error is marginal, while resulting in extreme time savings (approximately 3-4x faster than XGBoost per training run), though XGBoost is also a valid modeling approach depending on modeling priorities.
+For the final model, I chose an ensemble tree boosting method, LightGBM. LightGBM builds decision trees sequentially, each tree fitting the errors of the trees before it, and grows each tree leaf by leaf toward the split with the largest loss reduction.
 
 The candidate features are all 228 sensor, phone-state, and temporal columns:
 - `watch_acceleration:*`
@@ -169,19 +176,28 @@ The 30 selected features come from these groups:
 
 No `discrete` (phone state), `raw_magnet`, `recorded_windows`, and `weekday` were selected. The smartwatch accelerometer (`watch_acceleration`) contributes the most features, along with the phone's processed gyroscope (`proc_gyro`), and the phone's raw accelerometer (`raw_acc`).
 
-Hyperparameter tuning is passed through `GridSearchCV` with 10-fold `GroupKFold`. During the cross-validation, 43-44 participants were held out for training and 4-5 participants were held out for validation across 10 rounds. Here were the following parameters tuned:
-- `n_estimators`: 500 fitted trees (sequentially)
-- `learning_rate`: 0.01
-- `subsample`: 0.6 (60% of rows)
-- `colsample_bytree`: 0.3 (30% of columns)
+On top of the 30 selected columns, the pipeline engineers three new features. They are built before imputation and skip the selector, so all three always reach the model (34 features in total):
+- **`hour_sin` and `hour_cos`**: hour of day placed on a circle. The day wraps around, so 11 PM and 1 AM are neighbors with similarly low sitting shares, but raw `hour_of_day` puts them at opposite ends, and a tree needs two splits to group late-night hours. On the circle, one split is enough. This targets the daily cycle the baseline missed.
+- **`watch_missing`**: 1 when the smartwatch gave no reading that hour. The missingness tests above showed the watch goes missing more often before 6 AM and on weekends, when people take it off. The imputer fills those gaps with hour-of-day means, which erases that signal, so this flag restores it.
+- **`wrist_to_phone_motion`**: smartwatch acceleration standard deviation divided by phone acceleration standard deviation. At a desk, the wrist moves (typing, eating) while the phone sits still in a pocket or on the table. When walking, both move together, so a high ratio matches the sitting pattern.
+
+Hyperparameter tuning is passed through `GridSearchCV` with 10-fold `GroupKFold`. During the cross-validation, 43-44 participants were used for training and 4-5 participants were held out for validation across 10 rounds. 
+
+Here were the following parameters tuned with the chosen parameter highlighted:
+- `n_estimators`: {400, `500`, 600}
+- `learning_rate`: {`0.01`, 0.05, 0.10}
+- `subsample`: {0.6, `0.8`, 1.0}
+- `colsample_bytree`: {`0.3`, 0.5, 0.8}
 
 The main purpose of these parameter tunings is to ensure that the model is as generalizable as possible. Specifically, taking a sample of rows and columns allows for greater reduction of variance and lower risk of overfitting to the training data.
 
-As a result, the CV RMSE is 30.89 percentage points with an R² of 0.475.
+As a result, the CV RMSE is 30.95 percentage points.
 
-With predictions clipped to [0, 1], its test RMSE is 30.90 percentage points and R² is 0.479, against RMSE 38.13 and R² 0.206 for the baseline. The model explains 47.9% of the variance in hourly sitting share. The other 52.1% includes label noise along with any signal the features or the model miss.
+With predictions clipped to [0, 1], its test RMSE is 30.91 percentage points and R² is 0.478, against RMSE 38.13 and R² 0.206 for the baseline. That is a 7.2-point drop in RMSE, and the model explains 47.8% of the variance in hourly sitting share, more than twice the baseline's share. The improvement comes from the nonlinear model and the wider sensor set, where boosted trees can follow the daily cycle and combine watch, gyroscope, and phone motion, which a straight line on two magnetometer features cannot. The other 52.2% includes label noise along with any signal the features or the model miss.
 
-There are many factors to why the R² isn't necessarily the strongest here, with reasons I addressed at the beginning of the study that relates to generalizability. Especially for undergraduates, graduates, and research assistants, their day-to-day routines heavily vary and may not exactly provide the strongest correlation between participants.
+The engineered features themselves did not lower the error, since the same search reached a CV RMSE of 30.89 without them. A likely reason is that the trees already split `hour_of_day` finely, and the nine selected watch columns already carry most of the wrist-motion signal.
+
+There are many factors to why the R² isn't necessarily the strongest here. Especially for undergraduates, graduates, and research assistants, their day-to-day routines heavily vary and may not exactly provide the strongest correlation between participants in terms of hourly activities. Additionally, signal data can be extremely noisy, containing high and low peaks that can further skew the hourly mean. Considering all potential noise factored into the data, a test R² of 0.478 represents a moderate relationship between my feature set and the outcome, and is something I am content with.
 
 ## Fairness Analysis
 
@@ -193,8 +209,8 @@ For the fairness analysis, I wanted to compare the error differences between 2 g
 - **Alternative hypothesis**: RMSE is higher when the watch reading is missing.
 - **Test statistic**: RMSE for watch-missing hours minus RMSE for watch-present hours. The group labels are shuffled within each participant 9,999 times, at a 0.05 significance level.
 
-As a result, RMSE was 35.8 percentage points in the 372 watch-missing hours and 28.9 in the 1,027 watch-present hours, a difference of 6.8 points. With a p-value of 0.57, we fail to reject the null hypothesis on the 0.05 significance level. Shuffling within participants keeps each person's count of watch-missing hours, so the null distribution centers near 7.0 points, about the same as the observed gap. This means most of the gap comes from which participants lose watch data, since those participants are harder to predict overall, rather than from the missing readings themselves.
+As a result, RMSE was 35.9 percentage points in the 372 watch-missing hours and 28.9 in the 1,027 watch-present hours, a difference of 7.0 points. With a p-value of 0.54, we fail to reject the null hypothesis on the 0.05 significance level. Shuffling within participants keeps each person's count of watch-missing hours, so the null distribution centers near 7.1 points, about the same as the observed gap. This means most of the gap comes from which participants lose watch data, since those participants are harder to predict overall, rather than from the missing readings themselves.
 
-A caveat to consider, similar to the missingness assessment, is that failing to reject does not show that the model is equally accurate for both groups. Shuffling hours treats neighboring hours as independent, which tends to make the p-value too small, so the true evidence for a gap is weaker than p = 0.57 suggests. With only 12 participants in the test set, the test cannot detect a modest within-person difference.
+A caveat to consider, similar to the missingness assessment, is that failing to reject does not show that the model is equally accurate for both groups. Shuffling hours treats neighboring hours as independent, which tends to make the p-value too small, so the true evidence for a gap is weaker than p = 0.54 suggests. With only 12 participants in the test set, the test cannot detect a modest within-person difference.
 
 <iframe src="assets/fairness-null.html" width="800" height="600" frameborder="0"></iframe>
