@@ -200,7 +200,7 @@ With predictions clipped to [0, 1], its test RMSE is 30.91 percentage points and
 
 <iframe src="assets/actual-vs-predicted.html" width="800" height="600" frameborder="0"></iframe>
 
-Each point is one test participant-hour, and the red dashed line marks a perfect prediction. The model ranks hours in the right order but rarely commits to the extremes. Hours where the participant never sat get a median prediction of 17%, and hours where they sat the whole time get a median of 72%, so both piles are pulled toward the middle.
+The model ranks hours in the right order but rarely commits to the extremes. Hours where the participant never sat get a median prediction of 16.8%, and hours where they sat the whole time get a median of 71.5%, so both piles are pulled toward the middle.
 
 The engineered features themselves did not lower the error, since the same search reached a CV RMSE of 30.89 without them. A likely reason is that the trees already split `hour_of_day` finely, and the nine selected watch columns already carry most of the wrist-motion signal.
 
