@@ -118,8 +118,11 @@ The mean participant difference was 5.0 percentage points (p = 0.046), so the nu
 ## Framing a Prediction Problem
 
 There are numerous approaches to framing a prediction problem with this specific data, where I could: 
+
 1) Predict the proportion of `label:SITTING` for each participant hour using regression.
+
 2) Convert the proportions into a binary classification problem using a hypothetical threshold (such as 0.5).
+
 3) Use the original minute-based dataset of 377,346 rows, and do a binary classification.
 
 For this specific prediction, I decided to go with option 1 for multiple reasons:
@@ -184,16 +187,20 @@ On top of the 30 selected columns, the pipeline engineers three new features. Th
 Hyperparameter tuning is passed through `GridSearchCV` with 10-fold `GroupKFold`. During the cross-validation, 43-44 participants were used for training and 4-5 participants were held out for validation across 10 rounds. 
 
 Here were the following parameters tuned with the chosen parameter highlighted:
-- `n_estimators`: {400, `500`, 600}
-- `learning_rate`: {`0.01`, 0.05, 0.10}
-- `subsample`: {0.6, `0.8`, 1.0}
-- `colsample_bytree`: {`0.3`, 0.5, 0.8}
+- `n_estimators`: {400, `500`, 600} - Number of trees fitted.
+- `learning_rate`: {`0.01`, 0.05, 0.10} - Contribution of each newly fitted tree.
+- `subsample`: {0.6, `0.8`, 1.0} - Percentage of total rows in newly fitted trees.
+- `colsample_bytree`: {`0.3`, 0.5, 0.8} - Percentage of total columns sampled in newly fitted trees.
 
 The main purpose of these parameter tunings is to ensure that the model is as generalizable as possible. Specifically, taking a sample of rows and columns allows for greater reduction of variance and lower risk of overfitting to the training data.
 
 As a result, the CV RMSE is 30.95 percentage points.
 
 With predictions clipped to [0, 1], its test RMSE is 30.91 percentage points and R² is 0.478, against RMSE 38.13 and R² 0.206 for the baseline. That is a 7.2-point drop in RMSE, and the model explains 47.8% of the variance in hourly sitting share, more than twice the baseline's share. The improvement comes from the nonlinear model and the wider sensor set, where boosted trees can follow the daily cycle and combine watch, gyroscope, and phone motion, which a straight line on two magnetometer features cannot. The other 52.2% includes label noise along with any signal the features or the model miss.
+
+<iframe src="assets/actual-vs-predicted.html" width="800" height="600" frameborder="0"></iframe>
+
+Each point is one test participant-hour, and the red dashed line marks a perfect prediction. The model ranks hours in the right order but rarely commits to the extremes. Hours where the participant never sat get a median prediction of 17%, and hours where they sat the whole time get a median of 72%, so both piles are pulled toward the middle.
 
 The engineered features themselves did not lower the error, since the same search reached a CV RMSE of 30.89 without them. A likely reason is that the trees already split `hour_of_day` finely, and the nine selected watch columns already carry most of the wrist-motion signal.
 
