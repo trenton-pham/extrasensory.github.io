@@ -128,8 +128,9 @@ There are numerous approaches to framing a prediction problem with this specific
 3. Use the original minute-based dataset of 377,346 rows, and do a binary classification.
 
 For this specific prediction, I decided to go with option 1 for multiple reasons:
-1. Running all 377,346 rows is extremely time consuming on my specific machine, and often ends up crashing my kernel. Sampling participants can also be an option and may be an option explored in the future, but I prefer conducting a prediction problem with the population data given the small number of participants.
-2. I wanted to expand upon the hypothesis test done above, in order for the prediction problem to stay consistent with the overall project.
+1. Running all 377,346 rows is extremely time-consuming on my specific machine, and often ends up crashing my kernel. Sampling participants can also be an option and may be an option explored in the future, but I prefer conducting a prediction problem with the population data given the small number of participants.
+2. Converting the proportions into a binary classification makes bold assumptions regarding sitting trends, where any proportion higher than a threshold (e.g., 0.5) assumes that sitting was the main activity for that hour.
+3. I wanted to expand upon the hypothesis test done above, in order for the prediction problem to stay consistent with the overall project.
 
 Therefore, this is a regression problem.
 
@@ -141,7 +142,7 @@ Upon predicting `label:SITTING`, only the direct hourly sensor readings and the 
 
 The baseline is a multiple linear regression model with 3 quantitative features as the feature set; no ordinal or nominal features, so encoding is not needed. This includes two magnetometer features, the `raw_magnet` magnitude mean (`raw_magnet:magnitude_stats:mean`) and standard deviation (`raw_magnet:magnitude_stats:std`), plus hour of day (`hour_of_day`). The magnetometer is a deliberately simple phone-only signal. The magnitude of the magnetic field the phone reads changes near metal and electronics, such as a desk, laptop, or car, so it carries a weak hint of where the phone is. The pipeline imputes missing sensor values with the training mean given the hour of day. Hour of day enters as a single number, so the baseline fits one straight-line trend across the day and misses the daily cycle, where sitting climbs from 6% at 3 AM to 64% at noon and falls back to 41% by 11 PM. Predictions are clipped to [0, 1], since a sitting share cannot fall outside that range.
 
-On the test set, its RMSE is 38.13 percentage points and R² is 0.206.
+On the test set, its RMSE is 38.13 percentage points, and R² is 0.206.
 
 This baseline is not good and can be improved upon, but it beats predicting the mean (R² = 0). The results of the linear model heavily suggests that the relationship between the current feature set and outcome is not linear.
 
@@ -179,15 +180,15 @@ The 30 selected features come from these groups:
 | `watch_heading` | 1 |
 | `hour_of_day` | 1 |
 
-No `discrete` (phone state), `raw_magnet`, `recorded_windows`, and `weekday` were selected. The smartwatch accelerometer (`watch_acceleration`) contributes the most features, along with the phone's processed gyroscope (`proc_gyro`), and the phone's raw accelerometer (`raw_acc`).
+No `discrete` (phone state), `raw_magnet`, `recorded_windows`, or `weekday` were selected. The smartwatch accelerometer (`watch_acceleration`) contributes the most features, along with the phone's processed gyroscope (`proc_gyro`) and the phone's raw accelerometer (`raw_acc`).
 
 On top of the 30 selected columns, the pipeline engineers two new features: a cyclical hour encoding and a motion ratio. They are built before imputation and skip the selector, so both always reach the model (33 columns in total):
-- **`hour_sin` + `hour_cos`**: hour of day placed on a circle. The transformations allow for the day wraps around, so 11 PM and 1 AM are neighbors with similarly low sitting shares. Compared to the raw `hour_of_day`, 11 PM and 1 AM are put at opposite ends, so a tree needs two splits to group late-night hours. On the circle, one split is enough. The goal of this transformation is to target the daily cycle that the baseline might have missed.
+- **`hour_sin` + `hour_cos`**: hour of day placed on a circle. The transformations allow for the day to wrap around, so 11 PM and 1 AM are neighbors with similarly low sitting shares. Compared to the raw `hour_of_day`, 11 PM and 1 AM are put at opposite ends, so a tree needs two splits to group late-night hours. On the circle, one split is enough. The goal of this transformation is to target the daily cycle that the baseline might have missed.
 - **`wrist_to_phone_motion`**: smartwatch acceleration standard deviation divided by phone acceleration standard deviation. At a desk, the wrist may often move while the phone sits still in a pocket or on the table. When walking, both move together, so a high wrist-to-phone ratio matches the sitting pattern.
 
 A third feature, a flag for hours with no smartwatch reading, was also tried. It ranked last of 34 features by gain (0.29%), and removing it did not raise the error, so it was dropped.
 
-Hyperparameter tuning is passed through `GridSearchCV` with 10-fold `GroupKFold`. During the cross-validation, 43-44 participants were used for training and 4-5 participants were held out for validation across 10 rounds. 
+Hyperparameter tuning is passed through `GridSearchCV` with 10-fold `GroupKFold`. During the cross-validation, 43-44 participants were used for training, and 4-5 participants were held out for validation across 10 rounds. 
 
 Here were the following parameters tuned with the chosen parameter highlighted:
 - `n_estimators`: {400, 500, 600} - Number of trees fitted.
