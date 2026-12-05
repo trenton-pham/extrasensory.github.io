@@ -6,7 +6,7 @@
 
 The question I was interested in was how did sitting trends change throughout the day, and can phone sensors predict the share of an hour that someone spends sitting? Normally, in corporate, a 9-to-5 mainly comprises of tasks that can be done while seated, while service sector jobs revolve around standing and labor intensive tasks. At a public-university like UC San Diego, these trends may deviate from a typical working lifestyle due to a multitude of factors: walking distance, class schedules, workload, and major.
 
-**Why does this matter?
+**Why does this matter?**
 Sitting for long periods of time is a common health concern, mainly for posture, blood circulation, and energy levels. If phone sensors are able to estimate sitting periods, an app could track it without asking for user-entries.
 
 This project utilized the data from the [ExtraSensory study](http://extrasensory.ucsd.edu) at UC San Diego, where 60 participants, containing students (undergraduate and graduate) and research assistants, carried their phones or smartwatches for approximately 1 week. The data was captured through the [ExtraSensory App](https://extrasensory.ucsd.edu/ExtraSensoryApp/), which recorded a 20-second sensor window in 1-minute intervals, along with participants labeling their tasks or positions.
