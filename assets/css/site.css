@@ -216,7 +216,7 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bo
 .deck .pin { min-height: 100%; }
 .deck .side { top: 36px; }
 .deck .report { align-content: start; padding-bottom: 60px; }
-.deck .game { align-content: center; padding-top: 40px; padding-bottom: 40px; }
+.deck .game { align-content: safe center; padding-top: 40px; padding-bottom: 40px; }
 
 @media (max-width: 960px) {
   .next { grid-column: 1; margin-top: 60px; }
@@ -238,6 +238,10 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bo
 }
 @media print {
   .deck, .deck body, .deck main, .deck :is(.scene, .report, .game) { height: auto; overflow: visible; }
+  .skip, #field, nav { display: none !important; }
+  .chart .bar { transform: none; }
+  .chart .stroke { stroke-dashoffset: 0; }
+  .chart .late { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

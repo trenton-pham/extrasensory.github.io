@@ -52,12 +52,13 @@ function drawPredictionGuides(stage) {
 }
 
 /** Opens the linked panel, or after a reload the one the visitor was reading. */
-function openPlace(deck) {
+function openPlace(deck, moved) {
   const [visit] = performance.getEntriesByType('navigation'), saved = JSON.parse(sessionStorage.getItem('place'));
-  if (visit?.type !== 'navigate' && saved && deck.panels[saved.index]) {
+  // A visitor who started reading before the page was ready stays where they are.
+  if (!moved && visit?.type !== 'navigate' && saved && deck.panels[saved.index]) {
     deck.cut(saved.index, saved.depth);
     if (calm.matches) scrollTo(0, saved.page);
-  } else if (location.hash) {
+  } else if (!moved && location.hash) {
     deck.cut(Math.max(0, deck.panelOf(location.hash)));
   }
   addEventListener('pagehide', () => sessionStorage.setItem('place', JSON.stringify({ index: deck.index, depth: deck.panel.scrollTop, page: scrollY })));
@@ -72,6 +73,8 @@ function goStill(reason) {
 }
 
 wrapTables();
+let moved = false;
+for (const input of ['wheel', 'touchmove', 'keydown']) addEventListener(input, () => { moved = true; }, { once: true, passive: true });
 const [hours, charts, rounds] = (await Promise.allSettled(['hours', 'charts', 'game'].map(load))).map(result => result.value);
 if (charts) {
   for (const figure of $$('.chart')) {
@@ -82,11 +85,16 @@ if (charts) {
   mountDial($('[data-scene="ring"] .stage'), charts['activity-by-hour']);
 }
 drawPredictionGuides($('[data-scene="scatter"] .stage'));
-if (rounds) mountGame($('#game'), rounds);
+if (rounds) {
+  mountGame($('#game'), rounds);
+  const link = $('#final-model .next');
+  link.hash = '#game';
+  link.firstChild.data = $('#game h2').textContent;
+}
 await document.fonts.ready;
 const deck = startDeck();
 wireNavigation(deck);
-openPlace(deck);
+openPlace(deck, moved);
 try {
   if (!hours) throw new Error('hours.json did not load');
   startJourney(hours, deck);

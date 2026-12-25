@@ -1,7 +1,7 @@
 import { SLIDE } from './deck.js';
 import { Field } from './field.js';
 import { buildShapes, colors } from './shapes.js';
-import { $, $$, calm, clamp, clock } from './util.js';
+import { $, $$, calm, clamp, clock, onCalmChange } from './util.js';
 
 // Width and height each shape needs in stage units, and the offset that centers it.
 const FIT = {
@@ -148,7 +148,7 @@ export function startJourney(hours, deck) {
     request();
   }, { passive: true, capture: true });
   addEventListener('resize', settle);
-  calm.addEventListener('change', settle);
+  onCalmChange(settle);
   new ResizeObserver(settle).observe($('main'));
   settle();
 }
