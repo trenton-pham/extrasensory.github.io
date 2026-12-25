@@ -44,10 +44,12 @@ def histogram(values, max_bins):
     values = np.array([v for v in values if v is not None and not math.isnan(v)])
     rough = np.ptp(values) / max_bins
     power = 10 ** math.floor(math.log10(rough))
-    step = next(m * power for m in (1, 2, 5, 10) if m * power >= rough * (1 - 1e-9))
-    start = math.floor(values.min() / step) * step
-    if np.isclose(values / step, np.round(values / step)).mean() > 0.3:
-        start -= step / 2  # Plotly centers bins on values that pile up on the edges
+    for step in (m * power for m in (1, 2, 5, 10, 20) if m * power >= rough * (1 - 1e-9)):
+        start = math.floor(values.min() / step) * step
+        if np.isclose(values / step, np.round(values / step)).mean() > 0.3:
+            start -= step / 2  # Plotly centers bins on values that pile up on the edges
+        if (values.max() - start) / step <= max_bins:
+            break
     index = np.floor((values - start) / step + 1e-9).astype(int)
     return {"start": round(start, 10), "step": round(step, 10), "counts": np.bincount(index).tolist()}
 
