@@ -1,15 +1,25 @@
-remote_theme: mmistakes/minimal-mistakes@4.26.2
+title: ExtraSensory
+description: How well phone and smartwatch sensors can predict the share of an hour that someone spends sitting.
+author: Trenton Pham
+url: https://trenton-pham.github.io
+lang: en
 
 plugins:
-  - jekyll-remote-theme
-  - jekyll-include-cache
   - jekyll-seo-tag
 
 titles_from_headings:
   strip_title: true
 
+exclude:
+  - CHANGELOG.md
+  - data/
+  - deep_model/
+  - scripts/
+  - "*.ipynb"
+
 defaults:
   - scope:
       path: ""
     values:
-      layout: single
+      layout: report
+      image: /assets/img/share.png

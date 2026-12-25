@@ -1,0 +1,103 @@
+# One entry per README "##" heading, matched by its id.
+#   nav:    menu label (optional)
+#   shape:  particle shape of the full-screen scene (optional; without it the section is text only)
+#   lead:   sentences copied word for word from the README
+#   labels: text placed on the scene, in stage units (x right, y up)
+#   side:   particle shapes shown beside the text, in order
+- id: introduction
+  nav: Introduction
+  side:
+    - shape: figure
+      caption: "Violet hours were spent sitting. The furniture is made of hours with no sitting."
+
+- id: data-cleaning-and-exploratory-data-analysis
+  nav: Data
+  shape: ring
+  lead:
+    - "The original dataset contains 377,346 total rows across 60 participants, where a row represented each and every recorded minute within the week."
+    - "The new hourly dataset has 7,376 rows, one per participant-hour."
+  labels:
+    - { x: 0, y: 1.16, text: 12 AM, strong: true }
+    - { x: 1.18, y: 0, text: 6 AM, strong: true }
+    - { x: 0, y: -1.16, text: 12 PM, strong: true }
+    - { x: -1.18, y: 0, text: 6 PM, strong: true }
+  side:
+    - shape: histogram
+      caption: "Hours stacked by sitting share, from none on the left to the whole hour on the right. Hours with no label drift above."
+    - shape: ring
+      caption: "Around the clock, midnight at the top. Inner edge: no sitting. Outer edge: sat the whole hour."
+
+- id: assessment-of-missingness
+  nav: Missingness
+  shape: missing
+  lead:
+    - "Smartwatch acceleration is missing in 31.1% of hours."
+    - "Four permutation tests check whether that missingness depends on other columns."
+  labels:
+    - { x: 0, y: -1.2, text: No watch reading, strong: true }
+  side:
+    - shape: missing
+      caption: "The hours that fell away have no smartwatch reading."
+
+- id: hypothesis-testing
+  nav: Hypothesis
+  shape: swarm
+  lead:
+    - "The mean participant difference was 5.0 percentage points (p = 0.051), so we fail to reject the null at the 0.05 level, though narrowly."
+  labels:
+    - { x: -0.55, y: -0.98, text: Work 64.3%, strong: true }
+    - { x: 0.55, y: -0.98, text: Evening 60.7%, strong: true }
+    - { x: 0, y: 0.8, text: 100% }
+    - { x: 0, y: 0, text: 50% }
+    - { x: 0, y: -0.8, text: 0% }
+  side:
+    - shape: swarm
+      caption: "Weekday work hours on the left, weekday evening hours on the right, placed by sitting share."
+
+- id: framing-a-prediction-problem
+  shape: split
+  lead:
+    - "Therefore, the test set contains only participants the model never saw."
+  labels:
+    - { x: -0.38, y: -0.9, text: 80% training, strong: true }
+    - { x: 0.86, y: -0.9, text: 20% testing, strong: true }
+  side:
+    - shape: split
+      caption: "Participants in training on the left, in testing on the right."
+
+- id: baseline-model
+  side:
+    - shape: split
+      caption: "Participants in training on the left, in testing on the right."
+
+- id: final-model
+  nav: Model
+  shape: scatter
+  compare: true
+  lead:
+    - "The model ranks hours in the right order but rarely commits to the extreme cases."
+  labels:
+    - { x: -0.85, y: -0.94, text: 0% }
+    - { x: 0, y: -0.94, text: Actual sitting share }
+    - { x: 0.85, y: -0.94, text: 100% }
+    - { x: -0.99, y: -0.85, text: 0% }
+    - { x: -1.01, y: 0.85, text: 100% }
+    - { x: -1, y: 0, text: Predicted sitting share, vertical: true }
+    - { x: -0.6, y: -0.56, text: Median 16.9%, bright: true }
+    - { x: 0.6, y: 0.396, text: Median 73.3%, bright: true }
+  side:
+    - shape: scatter
+      caption: "Each triangle is a test hour. Right means more actual sitting, up means more predicted."
+
+- id: fairness-analysis
+  nav: Fairness
+  shape: target
+  lead:
+    - "RMSE was 35.8 percentage points in the 372 watch-missing hours and 28.9 percentage points in the 1,027 watch-present hours, a difference of 6.9 points."
+  labels:
+    - { x: -0.65, y: -0.78, text: Watch missing, strong: true }
+    - { x: 0.65, y: -0.78, text: Watch present, strong: true }
+    - { x: 0, y: 0.78, text: "Closer to the center means a smaller error" }
+  side:
+    - shape: target
+      caption: "Test hours with the watch missing on the left, present on the right. Closer to the center means a smaller error."
