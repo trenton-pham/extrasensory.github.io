@@ -51,7 +51,7 @@ Another EDA plot I explored was the temporal trends of 3 columns: sitting, sleep
 
 Sitting share rises through the morning and stays between 56% and 68% from 10 AM to 5 PM. Sleep peaks at 4 AM. Additionally, people sit more during work hours (9 AM to 5 PM) than in the evening (6 to 10 PM) on weekdays, and the two are about equal on weekends.
 
-Walking share remains relatively low in all hours compared to sitting and sleeping. Since walking serves as an essential function to day-to-day activities, participants might either have forgotten or saw no point in reporting walking activity. If missingness on the raw dataset was evaluated, this could be not missing at random (NMAR).
+Walking share remains relatively low in all hours compared to sitting and sleeping. Since walking serves as an essential function to day-to-day activities, participants might either have forgotten or saw no point in reporting walking activity. In the raw dataset, walking labels are missing in exactly the same minutes as sitting labels, so a separate gap in walking labels does not explain the low share. Walking that went unreported may instead be counted as not walking.
 
 | Day     |   12-6 AM |   6-9 AM |   9 AM-5 PM |   5-6 PM |   6-10 PM |   10 PM-12 AM |
 |:--------|----------:|---------:|------------:|---------:|----------:|--------------:|
@@ -102,9 +102,34 @@ An hour counts as plugged in when the phone was charging (AC, USB, or wireless) 
 
 <iframe src="assets/watch-missingness-charging.html" width="800" height="600" frameborder="0"></iframe>
 
-Overall, the missingness of watch readings are evidence against missing completely at random (MCAR), and consistent with missing at random (MAR).
+Overall, the missingness of watch readings are evidence against missing completely at random (MCAR), and consistent with missing at random (MAR), though these tests cannot rule out NMAR.
 
 Two caveats apply to the TVD tests. Shuffling individual hours treats a participant's hours as independent, but neighboring hours are correlated, so both p-values are likely too small. The day-of-week TVD is far above every shuffled value, so that result should hold. For charging, the correct p-value would likely be even larger than 0.94, so the fail-to-reject stands. Failing to reject also does not show that missingness and charging are independent, and a different plugged-in cutoff could change the result.
+
+### Missingness in the Raw Minutes
+
+The tests above use hourly data, which hides gaps inside and between hours. The raw files have three kinds of gaps: minutes with no recording, recordings with a missing sensor, and recordings with no sitting label.
+
+| Clock hours | Count |
+| --- | ---: |
+| Between participants' first and last recordings | 13,559 |
+| No recordings at all | 6,183 |
+| Recorded, but never labeled for sitting | 799 |
+| Partly labeled | 2,025 |
+| Labeled for fewer than 10 minutes | 456 |
+
+Hours with no recordings never appear in the hourly dataset. One participant's long break between recordings accounts for 2,755 of the empty hours. Without that participant, 32% of hours are empty. For the average participant, 50% of the time was labeled, 10% was recorded without a sitting label, and 40% was not recorded.
+
+<iframe src="assets/raw-missingness-by-hour.html" width="800" height="600" frameborder="0"></iframe>
+
+Smartwatch acceleration is fully missing in 31.1% of recorded hours and partly missing in another 29.0%. Sitting, standing, and walking labels are missing in exactly the same minutes, so walking has no extra label gap of its own.
+
+**Watch gaps and sitting**
+- **Null hypothesis**: For each participant, the missing rate in sitting minutes minus the rate in other labeled minutes is equally likely to be positive or negative.
+- **Alternative hypothesis**: Participants' missing rates differ between sitting minutes and other labeled minutes.
+- **Result**: Among the 56 participants with watch data, the average missing rate was 26.4% in sitting minutes and 34.0% in other minutes (p = 0.0016, using the same sign flips as the time-of-day test). Therefore, we reject the null at the 0.05 level, meaning watch gaps are related to the outcome being predicted. Part of the gap reflects sleep, when the watch is often off: without minutes spent lying down or sleeping, the rates are 26.4% and 30.4% (p = 0.026).
+
+These tests are evidence against MCAR. They cannot separate MAR from NMAR, because that depends on values nobody recorded. The sensitivity check under Hypothesis Testing measures how much the missing labels could matter.
 
 ## Hypothesis Testing
 
@@ -117,6 +142,37 @@ I will be testing whether the mean sitting share in weekday work hours (9 AM to 
 The mean participant difference was 5.0 percentage points (p = 0.051), so we fail to reject the null at the 0.05 level, though narrowly. Pooled across all hours, sitting share was 64.3% at work and 60.7% in the evening. Only 32 of the 60 participants sat more at work, so the gap is not consistent across participants. The data are also observational, so even a significant result would not show that work causes sitting.
 
 <iframe src="assets/hypothesis-null.html" width="800" height="600" frameborder="0"></iframe>
+
+### Sensitivity to Missing Labels
+
+The test above uses only labeled minutes, but the question is about whole hours. Worst-case bounds show how far the missing minutes could move the 5.0-point gap. The lowest gap assumes nobody sat in missing work minutes and everybody sat in missing evening minutes, and the highest gap assumes the reverse.
+
+| Missing minutes included | Lowest gap (points) | Highest gap (points) |
+| --- | ---: | ---: |
+| Unlabeled minutes in hours with a label | -7.6 | 17.5 |
+| + hours with no sitting label | -16.1 | 25.1 |
+| + minutes not recorded | -28.3 | 35.1 |
+| + hours with no recordings | -40.2 | 45.1 |
+
+Every range includes zero, so the data cannot settle the direction without an assumption about the missing minutes. The chart below tries sitting rates between those extremes for unlabeled recorded minutes. The X marks the rates among labeled minutes.
+
+<iframe src="assets/sitting-gap-sensitivity.html" width="800" height="600" frameborder="0"></iframe>
+
+If unlabeled evening minutes match the labeled evening rate (60.7%), the gap falls to zero when participants sat in 38.7% of unlabeled work minutes, and reverses below that. The labeled work rate is 64.3%. If unlabeled minutes in both periods match the labeled rates, the gap is 4.6 points.
+
+I also repeated the original test with a minimum number of labeled minutes per hour:
+
+| Minimum labeled minutes | Gap (points) | p-value |
+| ---: | ---: | ---: |
+| 1 (original test) | 5.0 | 0.051 |
+| 10 | 4.6 | 0.061 |
+| 20 | 5.1 | 0.047 |
+| 30 | 6.6 | 0.019 |
+| 45 | 8.3 | 0.007 |
+
+The decision at the 0.05 level changes with the cutoff. The original p-value is also so close to 0.05 that the random seed alone can change the decision: across 100 seeds it ranges from 0.045 to 0.055 and falls below 0.05 for 55 of them.
+
+The cutoffs are exploratory and were not chosen in advance, so picking one because it is significant would be p-hacking. The original test remains the main result: a positive gap that is not robust enough to call.
 
 ## Framing a Prediction Problem
 
@@ -213,6 +269,24 @@ The model ranks hours in the right order but rarely commits to the extreme cases
 The engineered features themselves did not lower the error, since the same search reached a CV RMSE of 30.89 without them. A likely reason is that the trees already split `hour_of_day` finely, and the nine selected watch columns already carry most of the wrist-motion signal.
 
 There are many factors to why the R² isn't necessarily the strongest here. Especially for undergraduates, graduates, and research assistants, their day-to-day routines heavily vary and may not exactly provide the strongest correlation between participants in terms of hourly activities. Additionally, signal data can be extremely noisy, containing high and low peaks that can further skew the hourly mean. Considering all potential noise factored into the data, a test R² of 0.479 represents a moderate relationship between my feature set and the outcome.
+
+### Do Features and Labels Cover the Same Minutes?
+
+Each sensor average uses every recorded minute, but sitting share uses only labeled minutes. In partly labeled hours, the features and the outcome describe different minutes. To measure the effect, I averaged the sensors over labeled minutes instead and compared the final pipeline using 10-fold cross-validation on the training participants, averaging errors over 3 seeds. The test set was not used.
+
+| Sensor averages use | CV RMSE (points) |
+| --- | ---: |
+| All minutes (current model) | 31.01 |
+| Labeled minutes in training only | 30.80 |
+| Labeled minutes throughout | 30.44 |
+
+An app would not know which minutes a person would label, so the last row measures the mismatch and is not a usable gain. The middle row is usable, but its improvement is less than two standard errors in participant mean squared error, so the final model stays as it is. The 31.01 differs slightly from the CV RMSE of 30.92 above because it pools all hours, clips predictions, and averages errors over 3 seeds.
+
+### Why No Signal Filter?
+
+Filters are common for sensor signals. A low-pass filter on an accelerometer isolates gravity, which shows how the device is tilted. A high-pass filter keeps body movement, and a band-pass filter can isolate walking rhythm. These filters need the original signal inside each 20-second window, sampled at 40 Hz on the phone and 25 Hz on the watch. The files used here contain one summary per window, usually a minute apart, which is too slow to capture movement.
+
+The dataset already includes features that do similar work, such as acceleration energy in five frequency bands (0-0.5, 0.5-1, 1-3, 3-5, and above 5 Hz). Filtering also does not recover missing data. Building custom filters from the raw signal is a possible next step.
 
 ## Fairness Analysis
 
