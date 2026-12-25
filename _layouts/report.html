@@ -1,0 +1,95 @@
+{%- assign chunks = content | split: '<h2' -%}
+{%- assign byline = chunks[0] | split: ' · ' -%}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<script>document.documentElement.className = 'js'</script>
+{% seo %}
+<link rel="icon" type="image/svg+xml" href="{{ '/assets/img/mark.svg' | relative_url }}">
+<link rel="preload" href="{{ '/assets/fonts/hanken-grotesk.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+<script type="module" src="{{ '/assets/js/main.js' | relative_url }}"></script>
+</head>
+<body>
+<a class="skip label" href="#report">Read the report</a>
+<canvas id="field" aria-hidden="true"></canvas>
+{% capture links %}{% for scene in site.data.scenes %}{% if scene.nav %}<a class="label" href="#{{ scene.id }}">{{ scene.nav }}</a>{% endif %}{% endfor %}{% endcapture %}
+<nav aria-label="Sections">
+  <a class="label brand" href="#top"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M11 1.5L20.5 18.5H1.5Z" fill="none" stroke="#8052ff" stroke-width="2" stroke-linejoin="round"/></svg>ExtraSensory</a>
+  <div class="links">{{ links }}</div>
+  <details><summary class="label">Menu</summary><div>{{ links }}</div></details>
+</nav>
+<main id="top">
+{% capture key %}<ul class="key cap" aria-label="Color key"><li class="sitting">Sitting</li><li class="part">Part of the hour</li><li class="none">Not sitting</li><li class="unknown">No label</li></ul>{% endcapture %}
+<section class="scene hero" data-scene="figure">
+  <div class="pin">
+    <div class="copy">
+      <h1>{{ page.title }}</h1>
+      <div><p class="author">{{ byline[0] | strip_html }}</p><p class="lead">{{ byline[1] | strip_html }}</p></div>
+      <div class="row"><a class="label btn" href="#report">Read the report</a>{% for link in byline offset:2 %}<span class="label">{{ link | remove: '</p>' | strip }}</span>{% endfor %}</div>
+      <div><p class="cap count">7,376 triangles. Each one is one hour of one participant's week.</p>{{ key }}</div>
+    </div>
+    <div class="viz"><div class="stage"></div></div>
+  </div>
+</section>
+<div id="report">
+{% for chunk in chunks offset:1 %}
+  {%- assign halves = chunk | split: '</h2>' -%}
+  {%- assign heading = halves[0] | split: '>' -%}
+  {%- assign attributes = halves[0] | split: '"' -%}
+  {%- assign id = attributes[1] -%}
+  {%- assign title = heading[1] -%}
+  {%- assign scene = site.data.scenes | where: "id", id | first -%}
+<div class="section" id="{{ id }}"{% if scene.nav %} data-nav{% endif %}>
+{% if scene.shape %}
+<section class="scene" data-scene="{{ scene.shape }}">
+  <div class="pin">
+    <div class="copy">
+      <h2>{{ title }}</h2>
+      {% if scene.compare %}<table class="compare"><thead><tr><th><span class="sr">Metric</span></th><th>LightGBM</th><th>Baseline</th></tr></thead><tbody><tr><th>Test RMSE, points</th><td>30.88</td><td>38.13</td></tr><tr><th>R²</th><td>0.479</td><td>0.206</td></tr></tbody></table>{% endif %}
+      {% for line in scene.lead %}<p class="lead">{{ line }}</p>{% endfor %}
+      {{ key }}
+    </div>
+    <div class="viz"><div class="stage">
+      {% for l in scene.labels %}<span class="pt {% if l.strong %}label{% else %}cap{% endif %}{% if l.vertical %} vertical{% endif %}{% if l.bright %} bright{% endif %}" style="--x:{{ l.x }};--y:{{ l.y }}">{{ l.text }}</span>{% endfor %}
+    </div></div>
+  </div>
+</section>
+{% endif %}
+<div class="report">
+  <aside class="side" aria-hidden="true">
+    <div class="mini"></div>
+    <p class="side-title">{{ title }}</p>
+    {% for item in scene.side %}<p class="cap" data-side="{{ item.shape }}">{{ item.caption }}</p>{% endfor %}
+  </aside>
+  <div class="prose">
+{% unless scene.shape %}<h2>{{ title }}</h2>{% endunless %}
+{% assign pieces = halves[1] | split: '<iframe src="' %}{{ pieces[0] }}
+{% for piece in pieces offset:1 %}{% assign src = piece | split: '"' | first %}{% assign rest = piece | split: '</iframe>' %}<figure class="chart" data-chart="{{ src | remove: 'assets/' | remove: '.html' }}"><a href="{{ src }}">View chart</a></figure>{{ rest[1] }}{% endfor %}
+  </div>
+</div>
+</div>
+{% if id == "final-model" %}
+<section class="game" id="game" data-drift hidden>
+  <div class="copy"><h2>Beat the model</h2><p class="lead">Here is one real hour from a participant the model never saw. How much of it did they spend sitting?</p></div>
+  <div class="play"></div>
+</section>
+{% endif %}
+{% endfor %}
+</div>
+<section class="scene end" data-scene="standing">
+  <div class="pin">
+    <div class="copy">
+      <p class="closing">Time to<br>stand up.</p>
+      <div class="row">{% for link in byline offset:2 %}<span class="label">{{ link | remove: '</p>' | strip }}</span>{% endfor %}<a class="label" href="#top">Back to top</a></div>
+    </div>
+    <div class="viz"><div class="stage"></div></div>
+  </div>
+</section>
+</main>
+<p id="tip" class="cap" hidden></p>
+</body>
+</html>
