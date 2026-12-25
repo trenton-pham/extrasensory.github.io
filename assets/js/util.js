@@ -4,6 +4,9 @@ export const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 export const clock = hour => `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
 export const percent = share => `${Math.round(100 * share)}%`;
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
+// Chrome drops the change event of a query that is read on every frame, so this one is never read.
+const calmWatch = matchMedia('(prefers-reduced-motion: reduce)');
+export const onCalmChange = listener => calmWatch.addEventListener('change', listener);
 
 const mix = (a, b, t) => a.map((v, k) => Math.round(v + (b[k] - v) * t));
 const AMBER = [255, 184, 41], MAGENTA = [237, 69, 158], VIOLET = [128, 82, 255];

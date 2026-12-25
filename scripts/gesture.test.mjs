@@ -55,3 +55,31 @@ test('momentum that reaches the end of a write-up does not carry on', () => {
   }
   assert.equal(moved, false);
 });
+
+/** Merges every `size` events into one, as a busy browser does. */
+const merge = (events, size, from) => {
+  const calm = events.filter(([t]) => t < from), busy = events.filter(([t]) => t >= from), merged = [];
+  for (let i = 0; i < busy.length; i += size) {
+    const group = busy.slice(i, i + size);
+    merged.push([group.at(-1)[0], group.reduce((sum, [, d]) => sum + d, 0)]);
+  }
+  return [...calm, ...merged];
+};
+test('merged momentum after a slide does not move again', () => {
+  for (const size of [2, 3, 4, 8]) for (const from of [200, 910, 960]) for (const decay of [325, 500]) {
+    assert.equal(slides(merge(flick(0, 200, decay), size, from)), 1, `merge ${size} from ${from}, decay ${decay}`);
+  }
+});
+test('a gentle steady drag counts as steady, and fading momentum does not', () => {
+  const drag = gestureReader();
+  drag.read(0, 3);
+  drag.spend(0);
+  for (let t = 16; t <= 480; t += 16) drag.read(t, 3);
+  assert.equal(drag.steady(), true);
+  const fading = gestureReader();
+  for (const [time, delta] of flick(0, 120).filter(([, d]) => d > 1)) {
+    fading.read(time, delta);
+    if (time === 48) fading.spend(time);
+    if (time > 48) assert.equal(fading.steady(), false, `steady at ${time}`);
+  }
+});
