@@ -11,15 +11,27 @@ const AMBER = [255, 184, 41], MAGENTA = [237, 69, 158], VIOLET = [128, 82, 255];
 /** The sitting-share color for a share between 0 and 1. */
 export const heat = share => `rgb(${share < 0.5 ? mix(AMBER, MAGENTA, share * 2) : mix(MAGENTA, VIOLET, share * 2 - 1)})`;
 
-/** Calls `move` with each pointer event from press to release. */
+/**
+ * Calls `move` with each pointer event from press to release. A touch counts
+ * only once it slides sideways or lifts as a tap, so scrolling past is safe.
+ */
 export function onDrag(element, move) {
-  let held = false;
+  let start = null, held = false;
   element.addEventListener('pointerdown', event => {
     if (event.button) return;
-    held = true;
+    start = event.clientX;
+    held = event.pointerType !== 'touch';
     element.setPointerCapture(event.pointerId);
-    move(event);
+    if (held) move(event);
   });
-  element.addEventListener('pointermove', event => held && move(event));
-  for (const end of ['pointerup', 'pointercancel']) element.addEventListener(end, () => { held = false; });
+  element.addEventListener('pointermove', event => {
+    if (start === null) return;
+    held ||= Math.abs(event.clientX - start) > 8;
+    if (held) move(event);
+  });
+  element.addEventListener('pointerup', event => {
+    if (start !== null && !held) move(event);
+    start = null;
+  });
+  element.addEventListener('pointercancel', () => { start = null; });
 }

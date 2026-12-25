@@ -17,7 +17,7 @@ export function mountDial(stage, activity) {
     for (const [name, value] of Object.entries({ x1, y1, x2, y2 })) line.setAttribute(name, value);
     knob.setAttribute('cx', x2);
     knob.setAttribute('cy', y2);
-    read.innerHTML = `<b>${clock(hour)}</b><span class="on">Sitting ${percent(values.Sitting[hour])}</span><span class="roomy"><br>Sleeping ${percent(values.Sleeping[hour])}<br>Walking ${percent(values.Walking[hour])}<br>Drag to change<br>the hour</span>`;
+    read.innerHTML = `<b>${clock(hour)}</b><span class="on">Sitting ${percent(values.Sitting[hour])}</span><span class="roomy"><br>Sleeping ${percent(values.Sleeping[hour])}<br>Walking ${percent(values.Walking[hour])}<span class="hint"><br>Drag to change<br>the hour</span></span>`;
     input.setAttribute('aria-valuetext', `${clock(hour)}. Sitting ${percent(values.Sitting[hour])}, sleeping ${percent(values.Sleeping[hour])}, walking ${percent(values.Walking[hour])}`);
   };
   stage.addEventListener('fit', event => {

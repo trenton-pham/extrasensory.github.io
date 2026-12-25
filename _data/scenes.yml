@@ -25,7 +25,7 @@
     - shape: histogram
       caption: "Hours stacked by sitting share, from none on the left to the whole hour on the right. Hours with no label drift above."
     - shape: ring
-      caption: "Around the clock, midnight at the top. Inner edge: no sitting. Outer edge: sat the whole hour."
+      caption: "Around the clock, midnight at the top. Inner ring: no sitting. Violet ring: sat the whole hour. Outside it: no label."
 
 - id: assessment-of-missingness
   nav: Missingness

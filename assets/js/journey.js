@@ -154,8 +154,11 @@ export function startJourney(hours) {
     field.pointer = [mouse.x, mouse.y];
     if (calm.matches) request();
   }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => { mouse = null; field.pointer = [-9999, -9999]; });
-  addEventListener('scroll', request, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { mouse = null; field.pointer = [-9999, -9999]; request(); });
+  addEventListener('scroll', () => {
+    if (mouse?.open) mouse = { ...mouse, open: false };
+    request();
+  }, { passive: true });
   addEventListener('resize', settle);
   calm.addEventListener('change', settle);
   new ResizeObserver(settle).observe($('main'));

@@ -93,6 +93,7 @@ html:not(.js) .hero .stage, .no-gl .hero .stage { background: url("../img/figure
 
 .no-gl .stage > :not(.dial-read, input) { display: none; }
 .no-gl .stage > * { opacity: 1; }
+.no-gl :is(.mini, [data-side], .hint), html:not(.js) :is(.mini, [data-side]) { display: none; }
 html:not(.js) .prose { overflow-x: auto; }
 
 .dial-read { text-align: center; }
@@ -191,8 +192,8 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bo
   .pin { position: relative; top: 0; min-height: 0; grid-template-columns: 1fr; padding-top: 40px; padding-bottom: 60px; }
   .hero .pin { padding-top: 12px; }
   .copy { gap: 20px; padding: 0; }
-  .viz { height: min(104vw, 560px); }
-  .hero .viz { height: min(94vw, 480px); }
+  .viz { height: min(104vw, 560px, calc(100svh - var(--nav))); }
+  .hero .viz { height: min(94vw, 480px, calc(100svh - var(--nav))); }
   .lead { font-weight: 300; font-size: 18px; }
   .stage .label { font-size: 12px; }
   .roomy { display: none; }
