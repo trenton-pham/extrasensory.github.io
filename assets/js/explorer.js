@@ -10,7 +10,7 @@ export function mountExplorer(figure, chart) {
 
   figure.innerHTML = `<figcaption>${chart.title}</figcaption>
     <div class="explorer"><svg role="img" aria-label="Grid of the work minus evening sitting gap for each pair of assumed rates"></svg>
-    <div><p class="gap" aria-live="polite"></p><p class="cap says"></p>
+    <div><div aria-live="polite" aria-atomic="true"><p class="gap"></p><p class="cap says"></p></div>
     <label class="cap">${chart.x}: <b></b><input type="range" min="0" max="100"></label>
     <label class="cap">${chart.y}: <b></b><input type="range" min="0" max="100"></label>
     <button class="link" type="button">Reset to labeled rates</button></div></div>`;
@@ -31,7 +31,7 @@ export function mountExplorer(figure, chart) {
     handle.setAttribute('cy', y(evening));
   };
   const render = () => {
-    const width = svg.parentElement.clientWidth < 700 ? svg.parentElement.clientWidth : svg.clientWidth;
+    const width = svg.clientWidth;
     cell = (width - left) / 11;
     svg.setAttribute('viewBox', `0 0 ${width} ${cell * 11 + 30}`);
     let body = '';

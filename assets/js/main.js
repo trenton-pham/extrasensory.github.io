@@ -51,23 +51,43 @@ function drawPredictionGuides(stage) {
   });
 }
 
-wrapTables();
-wireNavigation();
-const [hours, charts, rounds] = await Promise.all(['hours', 'charts', 'game'].map(load));
-for (const figure of $$('.chart')) {
-  const chart = charts[figure.dataset.chart];
-  if (chart.kind === 'heatmap') mountExplorer(figure, chart);
-  else mountChart(figure, chart, hours);
+/** Charts change the page height, so the browser's own first jump lands in the wrong place. */
+function keepPlace() {
+  const [visit] = performance.getEntriesByType('navigation'), saved = sessionStorage.getItem('scroll');
+  addEventListener('pagehide', () => sessionStorage.setItem('scroll', scrollY));
+  return () => {
+    if (visit?.type !== 'navigate' && saved !== null) scrollTo(0, +saved);
+    else if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  };
 }
-mountDial($('[data-scene="ring"] .stage'), charts['activity-by-hour']);
-drawPredictionGuides($('[data-scene="scatter"] .stage'));
-mountGame($('#game'), rounds);
-try {
-  startJourney(hours);
-} catch (error) {
-  console.warn('The particle field is off:', error.message);
+
+function goStill(reason) {
+  console.warn('The particle field is off:', reason);
   document.documentElement.classList.add('no-gl');
   const fit = () => { for (const scene of $$('[data-scene]')) fitStage($('.stage', scene), scene.dataset.scene); };
   addEventListener('resize', fit);
   fit();
 }
+
+const returnToPlace = keepPlace();
+wrapTables();
+wireNavigation();
+const [hours, charts, rounds] = (await Promise.allSettled(['hours', 'charts', 'game'].map(load))).map(result => result.value);
+if (charts) {
+  for (const figure of $$('.chart')) {
+    const chart = charts[figure.dataset.chart];
+    if (chart.kind === 'heatmap') mountExplorer(figure, chart);
+    else if (chart.kind !== 'scatter' || hours) mountChart(figure, chart, hours);
+  }
+  mountDial($('[data-scene="ring"] .stage'), charts['activity-by-hour']);
+}
+drawPredictionGuides($('[data-scene="scatter"] .stage'));
+if (rounds) mountGame($('#game'), rounds);
+try {
+  if (!hours) throw new Error('hours.json did not load');
+  startJourney(hours);
+} catch (error) {
+  goStill(error.message);
+}
+await document.fonts.ready;
+returnToPlace();
