@@ -1,6 +1,6 @@
 import { SLIDE } from './deck.js';
 import { Field } from './field.js';
-import { buildShapes, colors } from './shapes.js';
+import { buildShapes, colors, DEVICES } from './shapes.js';
 import { $, $$, calm, clamp, clock, onCalmChange } from './util.js';
 
 // Width and height each shape needs in stage units, and the offset that centers it.
@@ -9,6 +9,8 @@ const FIT = {
   standing: [2.75, 2.15, 0.1, -0.2],
   ring: [2.75, 2.62, 0, 0],
   histogram: [2.7, 2.25, 0, -0.25],
+  signal: [2.5, 1.9, 0, 0],
+  watch: [3.1, 2.4, 0, 0.18],
   missing: [3.1, 2.4, 0, 0.18],
   swarm: [2, 2.15, 0, 0.07],
   split: [2.6, 1.9, -0.06, 0.1],
@@ -17,6 +19,7 @@ const FIT = {
 };
 const SOLID = new Set(['figure', 'standing']);
 const REGROUP = 700;
+const FALL = 1300;
 const hovers = matchMedia('(hover: hover) and (pointer: fine)');
 const narrow = matchMedia('(max-width: 960px)');
 
@@ -32,13 +35,24 @@ export function fitStage(stage, shape) {
 
 /** The shapes a panel shows in turn as it scrolls, and where it shows them. */
 function listStops(panel) {
-  if (panel.dataset.scene) return [{ shape: panel.dataset.scene, box: $('.stage', panel), stage: true }];
+  if (panel.dataset.scene) {
+    const stop = { shape: panel.dataset.scene, box: $('.stage', panel), stage: true };
+    // The watch forms whole, then the hours it has no reading for fall out.
+    return [stop.shape === 'missing' ? { ...stop, shape: 'watch', then: stop } : stop];
+  }
   const notes = narrow.matches ? [] : $$('[data-side]', panel);
-  if (!notes.length) return [{ shape: 'stream', alpha: narrow.matches ? 0 : 0.4 }];
+  if (!notes.length) return [{ shape: 'signal', alpha: narrow.matches ? 0 : 0.2 }];
   return notes.map(note => ({ shape: note.dataset.side, box: $('.mini', panel), note, notes }));
 }
 
-export function startJourney(hours, deck) {
+/** Moves the hours with no label to the end, so the phone and watch they form are drawn on top. */
+function unlabeledLast(hours) {
+  const order = hours.sitting.map((_, i) => i).sort((a, b) => (hours.sitting[a] === null) - (hours.sitting[b] === null));
+  return Object.fromEntries(Object.entries(hours).map(([name, values]) => [name, order.map(i => values[i])]));
+}
+
+export function startJourney(data, deck) {
+  const hours = unlabeledLast(data);
   const canvas = $('#field'), tip = $('#tip');
   const shapes = buildShapes(hours);
   const field = new Field(canvas, shapes, colors(hours));
@@ -55,7 +69,7 @@ export function startJourney(hours, deck) {
   };
 
   const place = stop => {
-    if (!stop.box) return { x: innerWidth / 2, y: innerHeight * 0.62, scale: innerWidth / 3.4, size: 4, yaw: 0, alpha: stop.alpha, outside: 1 };
+    if (!stop.box) return { x: innerWidth / 2, y: innerHeight * 0.5, scale: innerWidth / 2.4, size: 4, yaw: 0, alpha: stop.alpha, outside: 1 };
     const box = stop.box.getBoundingClientRect(), [width, height, ox, oy] = FIT[stop.shape];
     const scale = Math.min(box.width / width, box.height / height);
     return {
@@ -68,7 +82,18 @@ export function startJourney(hours, deck) {
   /** The stop that belongs to the current panel and its scroll position. */
   const wanted = () => {
     const list = stops.get(deck.panel);
-    return list[Math.min(list.length - 1, Math.floor(deck.depth * list.length))];
+    const stop = list[Math.min(list.length - 1, Math.floor(deck.depth * list.length))], { then } = stop;
+    return then && (calm.matches || shown === then || (shown === stop && !flight)) ? then : stop;
+  };
+
+  /** Sends pulses out of the watch and the phone while a figure is on screen. */
+  const pulseFrom = (shape, { x, y, scale, yaw, alpha }, strength) => {
+    const at = ([px, py, pz]) => {
+      const depth = 1 + 0.12 * (pz * Math.cos(yaw) - px * Math.sin(yaw));
+      return [x + (px * Math.cos(yaw) + pz * Math.sin(yaw)) * scale * depth, y - py * scale * depth];
+    };
+    field.sources = [...at(DEVICES[shape].watch), ...at(DEVICES[shape].phone)];
+    field.pulse = [strength * alpha * field.motion, scale * 1.1];
   };
 
   function draw(now) {
@@ -79,17 +104,21 @@ export function startJourney(hours, deck) {
     else if (next !== shown && (sliding || !flight)) {
       // A slide carries the old stop along, so only a cut needs its frozen place.
       const rides = slide || next.notes?.includes(shown.note);
-      flight = { from: shown, place: rides ? null : last.place, slide, start: slide?.start ?? now, time: slide ? SLIDE : REGROUP };
+      flight = { from: shown, place: rides ? null : last.place, slide, start: slide?.start ?? now, time: slide ? SLIDE : shown.then === next ? FALL : REGROUP };
       shown = next;
     }
 
     const there = place(shown), progress = flight ? clamp((now - flight.start) / flight.time, 0, 1) : 1;
     if (progress === 1) flight = null;
     const from = flight?.from ?? shown;
-    field.draw(from.shape, shown.shape, progress, flight ? flight.place ?? place(from) : there, there);
+    const origin = flight ? flight.place ?? place(from) : there;
+    field.pulse = [0, 1];
+    if (SOLID.has(shown.shape)) pulseFrom(shown.shape, there, progress);
+    else if (SOLID.has(from.shape)) pulseFrom(from.shape, origin, 1 - progress);
+    field.draw(from.shape, shown.shape, progress, origin, there);
     last = { shape: shown.shape, place: there };
 
-    for (const stage of stages) stage.classList.toggle('formed', !flight && stage === shown.box);
+    for (const stage of stages) stage.classList.toggle('formed', !flight && !shown.then && stage === shown.box);
     if (shown.note) for (const note of shown.notes) note.hidden = note !== shown.note;
     return !flight;
   }
@@ -98,6 +127,7 @@ export function startJourney(hours, deck) {
   const pick = ({ x, y }) => {
     const { shape, place: p } = last, data = shapes[shape], cos = Math.cos(p.yaw), sin = Math.sin(p.yaw);
     let best = 144, found = -1;
+    if (shape === 'signal') return found;
     for (let i = 0; i < data.length; i += 4) {
       if (data[i + 3] < 0.4) continue;
       const depth = 1 + 0.12 * (data[i + 2] * cos - data[i] * sin);

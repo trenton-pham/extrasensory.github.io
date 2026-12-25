@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#070b16">
 <script>document.documentElement.className = 'js'</script>
 {% seo %}
 <link rel="icon" type="image/svg+xml" href="{{ '/assets/img/mark.svg' | relative_url }}">
@@ -18,7 +18,7 @@
 <canvas id="field" aria-hidden="true"></canvas>
 {% capture links %}{% for scene in site.data.scenes %}{% if scene.nav %}<a class="label" href="#{{ scene.id }}">{{ scene.nav }}</a>{% endif %}{% endfor %}{% endcapture %}
 <nav aria-label="Sections">
-  <a class="label brand" href="#top"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M11 1.5L20.5 18.5H1.5Z" fill="none" stroke="#8052ff" stroke-width="2" stroke-linejoin="round"/></svg>ExtraSensory</a>
+  <a class="label brand" href="#top"><svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true"><path d="M11 1.5L20.5 18.5H1.5Z" fill="none" stroke="#5b9dff" stroke-width="2" stroke-linejoin="round"/></svg>ExtraSensory</a>
   <div class="links">{{ links }}</div>
   <details><summary class="label">Menu</summary><div>{{ links }}</div></details>
 </nav>

@@ -8,7 +8,9 @@
   nav: Introduction
   side:
     - shape: figure
-      caption: "Violet hours were spent sitting. The furniture is made of hours with no sitting."
+      caption: "Blue hours were spent sitting. The furniture is made of hours with no sitting. The pale phone and watch are hours with no label."
+    - shape: signal
+      caption: "Illustration of a three-axis motion signal: almost flat while sitting, on the left, and restless while moving, on the right."
 
 - id: data-cleaning-and-exploratory-data-analysis
   nav: Data
@@ -25,7 +27,7 @@
     - shape: histogram
       caption: "Hours stacked by sitting share, from none on the left to the whole hour on the right. Hours with no label drift above."
     - shape: ring
-      caption: "Around the clock, midnight at the top. Inner ring: no sitting. Violet ring: sat the whole hour. Outside it: no label."
+      caption: "Around the clock, midnight at the top. Inner ring: no sitting. Blue ring: sat the whole hour. Outside it: no label."
 
 - id: assessment-of-missingness
   nav: Missingness

@@ -3,9 +3,9 @@ import { $, clock, heat } from './util.js';
 const LENGTH = 5;
 const more = (device, rank) => rank >= 50 ? `More ${device} motion than ${rank}% of hours` : `Less ${device} motion than ${100 - rank}% of hours`;
 const MARKS = {
-  You: () => '<svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#fff"/></svg>',
-  Model: () => '<svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#000" stroke="#fff" stroke-width="2.5"/></svg>',
-  Actual: value => `<svg width="26" height="24" viewBox="0 0 12 11" aria-hidden="true"><path d="M6 1L11 10H1Z" fill="#000" stroke="${heat(value / 100)}" stroke-width="1.8"/></svg>`,
+  You: () => '<svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/></svg>',
+  Model: () => '<svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="var(--ground)" stroke="currentColor" stroke-width="2.5"/></svg>',
+  Actual: value => `<svg width="26" height="24" viewBox="0 0 12 11" aria-hidden="true"><path d="M6 1L11 10H1Z" fill="var(--ground)" stroke="${heat(value / 100)}" stroke-width="1.8"/></svg>`,
 };
 
 /** Which way a label leans so it stays on the track and clear of its neighbor. */

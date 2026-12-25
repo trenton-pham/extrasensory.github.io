@@ -6,7 +6,7 @@ export function mountDial(stage, activity) {
   stage.classList.add('dial');
   stage.insertAdjacentHTML('beforeend', `
     <input class="sr" type="range" min="0" max="23" value="14" aria-label="Hour of day">
-    <svg aria-hidden="true"><g stroke="#fff" stroke-opacity=".55"></g><line stroke="#fff" stroke-width="1.5"/><circle r="12" fill="#fff"/></svg>
+    <svg aria-hidden="true"><g stroke="currentColor" stroke-opacity=".55"></g><line stroke="currentColor" stroke-width="1.5"/><circle r="12" fill="currentColor"/></svg>
     <div class="pt dial-read cap" style="--x:0;--y:0"></div>`);
   const input = $('input', stage), line = $('line', stage), knob = $('circle', stage), ticks = $('g', stage), read = $('.dial-read', stage);
   let scale = 0;

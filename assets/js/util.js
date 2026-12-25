@@ -9,10 +9,14 @@ const calmWatch = matchMedia('(prefers-reduced-motion: reduce)');
 export const onCalmChange = listener => calmWatch.addEventListener('change', listener);
 
 const mix = (a, b, t) => a.map((v, k) => Math.round(v + (b[k] - v) * t));
-const AMBER = [255, 184, 41], MAGENTA = [237, 69, 158], VIOLET = [128, 82, 255];
+// The colors of site.css. Teal keeps the step from amber to blue clear of the gray that means no label.
+const CORAL = [255, 107, 74], AMBER = [255, 192, 106], TEAL = [104, 205, 196], BLUE = [91, 157, 255];
+export const NO_LABEL = [163, 174, 194];
 
-/** The sitting-share color for a share between 0 and 1. */
-export const heat = share => `rgb(${share < 0.5 ? mix(AMBER, MAGENTA, share * 2) : mix(MAGENTA, VIOLET, share * 2 - 1)})`;
+/** The sitting-share color for a share between 0 and 1, as red, green, and blue. */
+export const heatRgb = share => share < 0.5 ? mix(CORAL, AMBER, share * 2)
+  : share < 0.75 ? mix(AMBER, TEAL, share * 4 - 2) : mix(TEAL, BLUE, share * 4 - 3);
+export const heat = share => `rgb(${heatRgb(share)})`;
 
 /**
  * Calls `move` with each pointer event from press to release. A touch counts

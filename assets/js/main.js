@@ -4,6 +4,7 @@ import { mountDial } from './dial.js';
 import { mountExplorer } from './explorer.js';
 import { mountGame } from './game.js';
 import { fitStage, startJourney } from './journey.js';
+import { mountTrace } from './trace.js';
 import { $, $$, calm } from './util.js';
 
 const load = name => fetch(new URL(`../data/${name}.json`, import.meta.url)).then(response => {
@@ -46,8 +47,8 @@ function drawPredictionGuides(stage) {
   stage.prepend(svg);
   stage.addEventListener('fit', ({ detail: { scale, ox, oy } }) => {
     const x = v => stage.clientWidth / 2 + (ox + v) * scale, y = v => stage.clientHeight / 2 - (oy + v) * scale;
-    const median = (side, share) => `<path d="M${x(side - 0.06)} ${y(1.7 * share - 0.85)}H${x(side + 0.06)}" stroke="#fff" stroke-width="3"/>`;
-    svg.innerHTML = `<path d="M${x(-0.85)} ${y(-0.85)}L${x(0.85)} ${y(0.85)}" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="6 7"/>${median(-0.85, 0.169)}${median(0.85, 0.733)}`;
+    const median = (side, share) => `<path d="M${x(side - 0.06)} ${y(1.7 * share - 0.85)}H${x(side + 0.06)}" stroke="currentColor" stroke-width="3"/>`;
+    svg.innerHTML = `<path d="M${x(-0.85)} ${y(-0.85)}L${x(0.85)} ${y(0.85)}" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="6 7"/>${median(-0.85, 0.169)}${median(0.85, 0.733)}`;
   });
 }
 
@@ -98,6 +99,7 @@ openPlace(deck, moved);
 try {
   if (!hours) throw new Error('hours.json did not load');
   startJourney(hours, deck);
+  mountTrace($('.hero .stage'), deck);
 } catch (error) {
   goStill(error.message);
 }

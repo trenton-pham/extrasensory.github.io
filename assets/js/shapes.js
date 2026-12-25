@@ -1,3 +1,5 @@
+import { heatRgb, NO_LABEL } from './util.js';
+
 // Each layout returns Float32Array(n*4): x, y, z in stage units (about -1..1), and alpha.
 export function rng(seed) {
   return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
@@ -50,6 +52,12 @@ const FURNITURE = [
   [-.24,-.76,0, .24,.012,.014, 0], [-.24,-.76,0, .014,.012,.22, 0],
 ];
 
+// Center, and the angle of the limb each device lies along. Larger than life so the triangles can draw them.
+export const DEVICES = {
+  figure: { watch: [.03,.08,.25, .08], phone: [-.02,-.185,.21, .087] },
+  standing: { watch: [-1.17,.33,-.10, .65], phone: [-.99,-.02,.20, 1.186] },
+};
+
 function onCapsule(r, [ax,ay,az,bx,by,bz,ra,rb]) {
   const dx=bx-ax, dy=by-ay, dz=bz-az, len=Math.hypot(dx,dy,dz);
   const s = r()*(len+ra+rb)-ra, t=Math.min(1,Math.max(0,s/len)), rad=ra+(rb-ra)*t;
@@ -66,6 +74,27 @@ function onBox(r, [cx,cy,cz,hx,hy,hz,tilt]) {
   const p=[(r()*2-1)*hx,(r()*2-1)*hy,(r()*2-1)*hz]; p[axis]=(r()<.5?-1:1)*[hx,hy,hz][axis];
   const c=Math.cos(tilt), s=Math.sin(tilt);
   return [cx+p[0]*c-p[1]*s, cy+p[0]*s+p[1]*c, cz+p[2]];
+}
+// A point on the outline of a rectangle, in its own plane
+function onFrame(r, hx, hy) {
+  const u=r()*2-1, side=r()<.5?-1:1;
+  return r()*(hx+hy)<hx ? [u*hx, side*hy] : [side*hx, u*hy];
+}
+function onDevice(r, [cx,cy,cz,angle], isWatch) {
+  let p=onFrame(r, isWatch?.065:.13, isWatch?.06:.066);
+  if(isWatch && r()<.35) p=[(r()*2-1)*.035, (r()<.5?-1:1)*(.07+r()*.045)];
+  const c=Math.cos(angle), s=Math.sin(angle);
+  return [cx+p[0]*c-p[1]*s, cy+p[0]*s+p[1]*c, cz, 1];
+}
+// The smartwatch of the missingness scene: strap, case, crown, and a motion trace on its face
+function onWatch(r) {
+  const v=r(), y0=.22, jitter=()=>(r()-.5)*.04;
+  if(v<.36){ const up=r()<.5?1:-1, t=r(), edge=r()<.4, half=.36-.09*t;
+    return [(edge?(r()<.5?-1:1):r()*2-1)*half, y0+up*(.53+t*.55), -.1, .9]; }
+  if(v<.72){ const [x,y]=onFrame(r,.5,.5), k=Math.min(1,.62/Math.hypot(x,y)); return [x*k+jitter(), y0+y*k+jitter(), 0, 1]; }
+  if(v<.75) return [.545+r()*.05, y0+.1+(r()-.5)*.17, 0, 1];
+  if(v<.82) return [(r()-.5)*.88, y0+(r()-.5)*.8, 0, .5];
+  const x=r()*2-1; return [x*.4, y0+Math.exp(-x*x*5)*Math.sin(x*17)*.27+jitter()*.6, .05, 1];
 }
 const capsuleArea=c=>TAU*(c[6]+c[7])/2*(Math.hypot(c[3]-c[0],c[4]-c[1],c[5]-c[2])+c[6]+c[7]);
 const boxArea=b=>8*(b[3]*b[4]+b[4]*b[5]+b[3]*b[5])+.012;
@@ -89,18 +118,20 @@ export function buildShapes(h) {
   const isWork=i=>h.weekday[i]&&h.hour[i]>=9&&h.hour[i]<17&&s[i]!==null;
   const isEvening=i=>h.weekday[i]&&h.hour[i]>=18&&h.hour[i]<22&&s[i]!==null;
 
-  const person=(parts,trail,seed)=>layout(n,seed,function(i,r){
+  const person=(parts,trail,seed,{watch,phone})=>{ let spare=0; return layout(n,seed,function(i,r){
     this.body??=sampler(r,parts,capsuleArea,onCapsule); this.furniture??=sampler(r,FURNITURE,boxArea,onBox);
     const quiet=p=>{ p[3]*=p[0]<-.8?.4:1; return p; };
-    if(s[i]===null) return quiet(ambient(r));
+    if(s[i]===null){ const k=spare++; return k<220 ? onDevice(r,watch,true) : k<620 ? onDevice(r,phone,false) : quiet(ambient(r)); }
     if(s[i]>0){ const p=this.body(); if(r()>.2) return [...p,1];
       const d=-Math.log(1-r()*.97)*.24; return [p[0]+trail*d, p[1]+d*.32+(r()-.5)*d*.7, p[2]+(r()-.5)*d, .85*Math.exp(-d*1.5)]; }
     return r()<.72 ? [...this.furniture(),.5] : quiet(ambient(r));
-  }.bind({}));
-  const figure=person(BODY,-1,1), standing=person(WALKING,1,1);
+  }.bind({})); };
+  const figure=person(BODY,-1,1,DEVICES.figure), standing=person(WALKING,1,1,DEVICES.standing);
 
-  const stream=layout(n,2,(i,r)=>{ const t=r(), w=(r()+r()+r()-1.5)*.5;
-    return [-2.4+t*4.8, Math.sin(t*5.2)*.35+w, (r()-.5)*.9, .25+.6*r()]; });
+  // Three axes, ordered from hours of sitting to hours of moving. The shader adds the wave.
+  const order=s.map((v,i)=>i).filter(i=>s[i]!==null).sort((a,b)=>s[b]-s[a]), rank=new Map(order.map((i,k)=>[i,k/order.length]));
+  const signal=layout(n,2,(i,r)=> s[i]===null ? (p=>[p[0],p[1],p[2],p[3]*.3])(ambient(r))
+    : [-1.2+rank.get(i)*2.4, (Math.floor(r()*3)-1)*.56+(r()-.5)*.025, 0, .95]);
 
   const ring=layout(n,3,(i,r)=>{
     const a=(h.hour[i]+r())/24*TAU;
@@ -116,8 +147,9 @@ export function buildShapes(h) {
     const b=bin(s[i]), k=filled[b]++;
     return [-1.15+(b+.5)*2.3/11+(r()-.5)*.165, -.8+(k+.5)/top*1.65, (r()-.5)*.05, .95]; });
 
-  const missing=layout(n,5,(i,r)=>{
-    if(!h.watchMissing[i]) return ball(r,0,.12,.8);
+  const watch=layout(n,5,(i,r)=>onWatch(r));
+  const missing=layout(n,10,(i,r)=>{
+    if(!h.watchMissing[i]) return watch.subarray(i*4,i*4+4);
     const a=r()*TAU, d=Math.sqrt(r()); return [Math.cos(a)*d*1.5, -1.02+Math.sin(a)*d*.1, Math.sin(a)*d*.5, .32]; });
 
   const swarm=layout(n,6,(i,r)=>{
@@ -136,12 +168,11 @@ export function buildShapes(h) {
     const e=Math.abs(s[i]-h.predicted[i])/100, a=r()*TAU, c=h.watchMissing[i]?-.62:.62;
     return [c+Math.cos(a)*e*.62, Math.sin(a)*e*.62, 0, 1]; });
 
-  return {figure,standing,stream,ring,histogram,missing,swarm,split,scatter,target};
+  return {figure,standing,signal,ring,histogram,watch,missing,swarm,split,scatter,target};
 }
 export function colors(h) {
-  const amber=[1,.722,.16], magenta=[.93,.27,.62], violet=[.502,.322,1], teal=[.122,.635,.533];
-  const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t), r=rng(99), out=new Float32Array(h.hour.length*3);
-  h.sitting.forEach((v,i)=>{ let c=v===null?teal:v<50?mix(amber,magenta,v/50):mix(magenta,violet,(v-50)/50);
-    const l=.86+r()*.28; out.set(c.map(x=>Math.min(1,x*l)),i*3); });
+  const r=rng(99), out=new Float32Array(h.hour.length*3);
+  h.sitting.forEach((v,i)=>{ const c=v===null?NO_LABEL:heatRgb(v/100);
+    const l=.86+r()*.28; out.set(c.map(x=>Math.min(1,x/255*l)),i*3); });
   return out;
 }

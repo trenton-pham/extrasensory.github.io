@@ -36,15 +36,15 @@ export function mountExplorer(figure, chart) {
     svg.setAttribute('viewBox', `0 0 ${width} ${cell * 11 + 30}`);
     let body = '';
     z.forEach((row, i) => row.forEach((value, j) => {
-      body += `<rect x="${left + j * cell + 1}" y="${(10 - i) * cell + 1}" width="${cell - 2}" height="${cell - 2}" rx="3" fill="${value >= 0 ? '#8052ff' : '#ffb829'}" fill-opacity="${(0.07 + Math.abs(value) / 30).toFixed(2)}"/>`;
+      body += `<rect x="${left + j * cell + 1}" y="${(10 - i) * cell + 1}" width="${cell - 2}" height="${cell - 2}" rx="3" fill="${value >= 0 ? 'var(--sitting)' : 'var(--none)'}" fill-opacity="${(0.07 + 0.5 * Math.min(1, Math.abs(value) / 30)).toFixed(2)}"/>`;
     }));
     const zero = rate => -(origin + perWork * rate) / perEvening, edge = (1.05 * -perEvening - origin) / perWork;
-    body += `<path d="M${x(-0.05)} ${y(zero(-0.05))}L${x(edge)} ${y(1.05)}" stroke="#fff" stroke-width="2"/>`;
+    body += `<path d="M${x(-0.05)} ${y(zero(-0.05))}L${x(edge)} ${y(1.05)}" stroke="currentColor" stroke-width="2"/>`;
     for (const [w, e] of [[0, 0], [1, 0], [0, 1], [1, 1]]) body += `<text class="bright" x="${x(w)}" y="${y(e) + 5}" text-anchor="middle">${gapAt(w, e).toFixed(0)}</text>`;
     body += `<text class="bright" x="${x(0.12)}" y="${y(0.8) + 5}">Evening higher</text><text class="bright" x="${x(0.55)}" y="${y(0.2) + 5}">Work higher</text>`;
     body += `<text x="${x(0.5)}" y="${cell * 11 + 24}" text-anchor="middle">Work minutes</text><text transform="translate(14 ${y(0.5)}) rotate(-90)" text-anchor="middle">Evening minutes</text>`;
     const [mx, my] = [x(marker[0]), y(marker[1])];
-    body += `<path d="M${mx - 5} ${my - 5}l10 10m0 -10l-10 10" stroke="#fff" stroke-width="2"/><circle class="handle" r="13" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+    body += `<path d="M${mx - 5} ${my - 5}l10 10m0 -10l-10 10" stroke="currentColor" stroke-width="2"/><circle class="handle" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/>`;
     svg.innerHTML = body;
     show();
   };

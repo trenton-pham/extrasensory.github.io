@@ -1,6 +1,6 @@
 import { $, clamp, clock, heat, percent } from './util.js';
 
-const QUIET = '#8a8a8a';
+const QUIET = 'var(--ash)';
 const points = value => `${+value.toFixed(1)}`;
 const inPoints = value => points(100 * value);
 const place = value => `${+value.toFixed(3)}`;
@@ -12,9 +12,9 @@ const SPECS = {
     x: percent, ticks: [0, 0.25, 0.5, 0.75, 1], fill: heat,
     say: (count, middle) => `${many(count, 'hour')} with a sitting share near ${percent(middle)}`,
   },
-  'activity-by-hour': { fills: { Sitting: '#8052ff', Sleeping: '#fff', Walking: '#9a9a9a' } },
-  'raw-missingness-by-hour': { fills: { Labeled: '#bdbdbd', 'Recorded, no sitting label': '#1fa288', 'Not recorded': '#4d4d4d' } },
-  'watch-missingness-day': { fills: { 'Watch missing': '#fff', 'Watch present': '#6b6b6b' } },
+  'activity-by-hour': { fills: { Sitting: 'var(--sitting)', Sleeping: 'var(--bone)', Walking: 'var(--ash)' } },
+  'raw-missingness-by-hour': { fills: { Labeled: 'var(--bone)', 'Recorded, no sitting label': 'var(--unknown)', 'Not recorded': 'var(--faint)' } },
+  'watch-missingness-day': { fills: { 'Watch missing': 'var(--bone)', 'Watch present': 'var(--line)' } },
   'watch-missingness-time': { small: true },
   'watch-missingness-windows': { small: true },
   'watch-missingness-charging': { x: place, ticks: [0, 0.01, 0.02, 0.03, 0.04, 0.05], observed: place },
@@ -50,7 +50,7 @@ function histogram(chart, spec, width, height) {
   for (const tick of spec.ticks) if (tick >= low - step && tick <= high + step) body += text(clamp(sx(tick), left, right), base + 24, spec.x(tick), `text-anchor="${sx(tick) > right - 12 ? 'end' : 'middle'}"`);
   if (chart.observed !== undefined) {
     const x = sx(chart.observed), flip = x > width * 0.6;
-    body += `<g class="late"><path d="M${x} ${base}V8" stroke="#fff" stroke-width="2"/>${text(x + (flip ? -8 : 8), 20, `Observed ${spec.observed(chart.observed)}`, `class="bright" text-anchor="${flip ? 'end' : 'start'}"`)}</g>`;
+    body += `<g class="late"><path d="M${x} ${base}V8" stroke="currentColor" stroke-width="2"/>${text(x + (flip ? -8 : 8), 20, `Observed ${spec.observed(chart.observed)}`, `class="bright" text-anchor="${flip ? 'end' : 'start'}"`)}</g>`;
   }
   const say = spec.say ?? ((count, middle, i) => `${many(count, 'shuffle')} between ${spec.x(start + i * step)} and ${spec.x(start + (i + 1) * step)}`);
   return {
@@ -74,7 +74,7 @@ function bars(chart, spec, width, height) {
     series.forEach((s, k) => {
       const tall = base - sy(s.values[i]), side = chart.stacked ? 0 : k, wide = (slot - 2 * gap) / (chart.stacked ? 1 : series.length);
       if (chart.stacked) floor -= tall;
-      body += `<rect class="bar" style="--i:${i}" x="${left + i * slot + gap + side * wide}" width="${Math.max(1, wide - (chart.stacked ? 0 : 2))}" y="${chart.stacked ? floor : base - tall}" height="${tall}" fill="${spec.fills?.[s.name] ?? '#bdbdbd'}"/>`;
+      body += `<rect class="bar" style="--i:${i}" x="${left + i * slot + gap + side * wide}" width="${Math.max(1, wide - (chart.stacked ? 0 : 2))}" y="${chart.stacked ? floor : base - tall}" height="${tall}" fill="${spec.fills?.[s.name] ?? 'var(--silver)'}"/>`;
       if (labels.length === 2) body += text(left + (i + 0.5) * slot, base - tall - 8, `${(100 * s.values[i]).toFixed(1)}%`, 'class="bright late" text-anchor="middle"');
     });
     if (i % rank === 0) body += text(left + (i + 0.5) * slot, base + 24, width < 560 && labels.length === 7 ? label.slice(0, 3) : labelOf(label), 'text-anchor="middle"');
@@ -112,7 +112,7 @@ function scatter(chart, hours, width) {
   const sx = v => left + (right - left) * v / 100, sy = v => base - (base - 12) * v / 100;
   const tests = hours.split.flatMap((split, i) => split === 2 ? [{ actual: hours.sitting[i], predicted: hours.predicted[i] }] : [])
     .sort((a, b) => a.actual - b.actual || a.predicted - b.predicted);
-  let body = `<path class="late" d="M${sx(0)} ${sy(0)}L${sx(100)} ${sy(100)}" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="6 7"/>`;
+  let body = `<path class="late" d="M${sx(0)} ${sy(0)}L${sx(100)} ${sy(100)}" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="6 7"/>`;
   for (const v of [0, 50, 100]) body += text(0, sy(v) + 5, `${v}%`) + text(sx(v), base + 24, `${v}%`, `text-anchor="${v === 100 ? 'end' : 'middle'}"`);
   body += text((left + right) / 2, side - 6, chart.x, 'text-anchor="middle"');
   body += `<g class="late" fill="none" stroke-width="1.2">${tests.map(t => `<path d="M${sx(t.actual).toFixed(1)} ${(sy(t.predicted) - 4).toFixed(1)}l3.6 6.4h-7.2z" stroke="${heat(t.actual / 100)}"/>`).join('')}</g>`;
