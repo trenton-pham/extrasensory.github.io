@@ -1,9 +1,10 @@
 import { mountChart } from './charts.js';
+import { startDeck } from './deck.js';
 import { mountDial } from './dial.js';
 import { mountExplorer } from './explorer.js';
 import { mountGame } from './game.js';
 import { fitStage, startJourney } from './journey.js';
-import { $, $$ } from './util.js';
+import { $, $$, calm } from './util.js';
 
 const load = name => fetch(new URL(`../data/${name}.json`, import.meta.url)).then(response => {
   if (!response.ok) throw new Error(`${name}.json returned ${response.status}`);
@@ -25,19 +26,18 @@ function wrapTables() {
   }
 }
 
-function wireNavigation() {
-  const menu = $('nav details'), sections = $$('[data-nav]'), links = $$('nav .links a, nav details a');
+function wireNavigation(deck) {
+  const menu = $('nav details'), links = $$('nav .links a, nav details a');
   menu.addEventListener('click', event => { if (event.target.closest('a')) menu.open = false; });
   menu.addEventListener('keydown', event => { if (event.key === 'Escape') { menu.open = false; $('summary', menu).focus(); } });
-  const follow = () => {
-    const current = sections.filter(section => section.getBoundingClientRect().top < innerHeight * 0.45).at(-1) ?? sections[0];
+  deck.onChange(() => {
+    const passed = deck.panels.slice(0, deck.index + 1).map(panel => panel.closest('[data-nav]')?.id).filter(Boolean);
+    const current = `#${passed.at(-1) ?? $('[data-nav]').id}`;
     for (const link of links) {
-      if (link.hash === `#${current.id}`) link.setAttribute('aria-current', 'true');
+      if (link.hash === current) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     }
-  };
-  addEventListener('scroll', follow, { passive: true });
-  follow();
+  });
 }
 
 function drawPredictionGuides(stage) {
@@ -51,14 +51,16 @@ function drawPredictionGuides(stage) {
   });
 }
 
-/** Charts change the page height, so the browser's own first jump lands in the wrong place. */
-function keepPlace() {
-  const [visit] = performance.getEntriesByType('navigation'), saved = sessionStorage.getItem('scroll');
-  addEventListener('pagehide', () => sessionStorage.setItem('scroll', scrollY));
-  return () => {
-    if (visit?.type !== 'navigate' && saved !== null) scrollTo(0, +saved);
-    else if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  };
+/** Opens the linked panel, or after a reload the one the visitor was reading. */
+function openPlace(deck) {
+  const [visit] = performance.getEntriesByType('navigation'), saved = JSON.parse(sessionStorage.getItem('place'));
+  if (visit?.type !== 'navigate' && saved && deck.panels[saved.index]) {
+    deck.cut(saved.index, saved.depth);
+    if (calm.matches) scrollTo(0, saved.page);
+  } else if (location.hash) {
+    deck.cut(Math.max(0, deck.panelOf(location.hash)));
+  }
+  addEventListener('pagehide', () => sessionStorage.setItem('place', JSON.stringify({ index: deck.index, depth: deck.panel.scrollTop, page: scrollY })));
 }
 
 function goStill(reason) {
@@ -69,9 +71,7 @@ function goStill(reason) {
   fit();
 }
 
-const returnToPlace = keepPlace();
 wrapTables();
-wireNavigation();
 const [hours, charts, rounds] = (await Promise.allSettled(['hours', 'charts', 'game'].map(load))).map(result => result.value);
 if (charts) {
   for (const figure of $$('.chart')) {
@@ -83,11 +83,13 @@ if (charts) {
 }
 drawPredictionGuides($('[data-scene="scatter"] .stage'));
 if (rounds) mountGame($('#game'), rounds);
+await document.fonts.ready;
+const deck = startDeck();
+wireNavigation(deck);
+openPlace(deck);
 try {
   if (!hours) throw new Error('hours.json did not load');
-  startJourney(hours);
+  startJourney(hours, deck);
 } catch (error) {
   goStill(error.message);
 }
-await document.fonts.ready;
-returnToPlace();

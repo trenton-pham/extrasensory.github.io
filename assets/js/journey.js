@@ -1,3 +1,4 @@
+import { SLIDE } from './deck.js';
 import { Field } from './field.js';
 import { buildShapes, colors } from './shapes.js';
 import { $, $$, calm, clamp, clock } from './util.js';
@@ -15,7 +16,7 @@ const FIT = {
   target: [2.3, 1.7, 0, 0],
 };
 const SOLID = new Set(['figure', 'standing']);
-const FLIGHT = 900;
+const REGROUP = 700;
 const hovers = matchMedia('(hover: hover) and (pointer: fine)');
 const narrow = matchMedia('(max-width: 960px)');
 
@@ -29,42 +30,27 @@ export function fitStage(stage, shape) {
   stage.dispatchEvent(new CustomEvent('fit', { detail: { scale, ox, oy } }));
 }
 
-/**
- * Lists every shape the page passes through, in order. Each stop takes over
- * from the previous one while its mark scrolls from `enter` to `settle`,
- * both measured down from the top of the window.
- */
-function listStops(nav) {
-  const view = innerHeight, stops = [];
-  for (const element of $$('[data-scene], .report, [data-drift]')) {
-    if (element.hidden) continue;
-    const box = element.getBoundingClientRect(), mark = box.top + scrollY;
-    if (element.dataset.scene) {
-      stops.push({ shape: element.dataset.scene, box: $('.stage', element), stage: true, mark, enter: view * (narrow.matches ? 0.88 : 0.6), settle: narrow.matches ? view * 0.3 : nav + 12 });
-    } else if (narrow.matches || !element.matches('.report')) {
-      stops.push({ shape: 'stream', alpha: narrow.matches ? 0 : 0.4, mark, enter: view * 0.5, settle: view * 0.12 });
-    } else {
-      const notes = $$('[data-side]', element);
-      notes.forEach((note, i) => stops.push({
-        shape: note.dataset.side, box: $('.mini', element), note, notes,
-        mark: mark + box.height * i / notes.length, enter: view * (i ? 0.62 : 0.88), settle: view * (i ? 0.3 : 0.2),
-      }));
-    }
-  }
-  return stops;
+/** The shapes a panel shows in turn as it scrolls, and where it shows them. */
+function listStops(panel) {
+  if (panel.dataset.scene) return [{ shape: panel.dataset.scene, box: $('.stage', panel), stage: true }];
+  const notes = narrow.matches ? [] : $$('[data-side]', panel);
+  if (!notes.length) return [{ shape: 'stream', alpha: narrow.matches ? 0 : 0.4 }];
+  return notes.map(note => ({ shape: note.dataset.side, box: $('.mini', panel), note, notes }));
 }
 
-export function startJourney(hours) {
-  const canvas = $('#field'), tip = $('#tip'), nav = $('nav');
+export function startJourney(hours, deck) {
+  const canvas = $('#field'), tip = $('#tip');
   const shapes = buildShapes(hours);
   const field = new Field(canvas, shapes, colors(hours));
-  let stops = [], last = null, flight = null, sway = 0, mouse = null, looked = null, queued = false;
+  const stages = $$('.stage');
+  let stops = new Map(), shown = null, flight = null, last = null;
+  let sway = 0, mouse = null, looked = null, queued = false, lost = false;
 
   const settle = () => {
     for (const scene of $$('[data-scene]')) fitStage($('.stage', scene), scene.dataset.scene);
-    stops = listStops(nav.offsetHeight);
+    stops = new Map(deck.panels.map(panel => [panel, listStops(panel)]));
     field.resize(canvas.clientWidth, canvas.clientHeight, Math.min(devicePixelRatio, 2));
-    last = flight = null;
+    shown = flight = null;
     request();
   };
 
@@ -79,31 +65,33 @@ export function startJourney(hours) {
     };
   };
 
-  const locate = () => {
-    let to = 0, progress = 1;
-    stops.forEach((stop, i) => {
-      const passed = (stop.enter - (stop.mark - scrollY)) / (stop.enter - stop.settle);
-      if (i && passed > 0) { to = i; progress = Math.min(1, passed); }
-    });
-    if (calm.matches) progress = Math.round(progress);
-    return { from: Math.max(0, to - 1), to, progress };
+  /** The stop that belongs to the current panel and its scroll position. */
+  const wanted = () => {
+    const list = stops.get(deck.panel);
+    return list[Math.min(list.length - 1, Math.floor(deck.depth * list.length))];
   };
 
   function draw(now) {
-    const at = locate(), nearest = at.progress < 0.5 ? at.from : at.to;
-    if (last && Math.abs(at.to - last.at.to) > 1 && !calm.matches) flight = { from: last.shape, place: last.place, start: now };
-    const passed = flight && (now - flight.start) / FLIGHT;
-    if (passed >= 1) flight = null;
+    const next = wanted(), { slide } = deck;
+    shown ??= next;
+    const sliding = slide && flight?.slide !== slide;
+    if (calm.matches) { shown = next; flight = null; }
+    else if (next !== shown && (sliding || !flight)) {
+      // A slide carries the old stop along, so only a cut needs its frozen place.
+      const rides = slide || next.notes?.includes(shown.note);
+      flight = { from: shown, place: rides ? null : last.place, slide, start: slide?.start ?? now, time: slide ? SLIDE : REGROUP };
+      shown = next;
+    }
 
-    const target = stops[nearest], there = place(target);
-    if (flight) field.draw(flight.from, target.shape, passed, flight.place, there);
-    else field.draw(stops[at.from].shape, stops[at.to].shape, at.progress, place(stops[at.from]), place(stops[at.to]));
-    last = { at, shape: target.shape, place: there };
+    const there = place(shown), progress = flight ? clamp((now - flight.start) / flight.time, 0, 1) : 1;
+    if (progress === 1) flight = null;
+    const from = flight?.from ?? shown;
+    field.draw(from.shape, shown.shape, progress, flight ? flight.place ?? place(from) : there, there);
+    last = { shape: shown.shape, place: there };
 
-    const whole = !flight && (at.progress > 0.94 || at.progress < 0.04);
-    for (const [i, stop] of stops.entries()) if (stop.stage) stop.box.classList.toggle('formed', whole && i === nearest);
-    if (target.note) for (const note of target.notes) note.hidden = note !== target.note;
-    return whole;
+    for (const stage of stages) stage.classList.toggle('formed', !flight && stage === shown.box);
+    if (shown.note) for (const note of shown.notes) note.hidden = note !== shown.note;
+    return !flight;
   }
 
   /** The hour drawn closest to the mouse, or -1. */
@@ -137,16 +125,16 @@ export function startJourney(hours) {
   }
   function frame(now) {
     queued = false;
-    if (!stops.length || lost) return;
+    if (lost) return;
+    deck.step(now);
     field.motion = calm.matches ? 0 : 1;
     field.time = now / 1000;
-    const wanted = mouse && !calm.matches ? (mouse.x / innerWidth - 0.5) * 0.5 : 0;
-    sway += (wanted - sway) * 0.06;
+    const lean = mouse && !calm.matches ? (mouse.x / innerWidth - 0.5) * 0.5 : 0;
+    sway += (lean - sway) * 0.06;
     describe(draw(now));
     if (!calm.matches) request();
   }
 
-  let lost = false;
   canvas.addEventListener('webglcontextlost', () => { lost = true; document.documentElement.classList.add('no-gl'); });
   addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse' || !hovers.matches) return;
@@ -158,8 +146,9 @@ export function startJourney(hours) {
   addEventListener('scroll', () => {
     if (mouse?.open) mouse = { ...mouse, open: false };
     request();
-  }, { passive: true });
+  }, { passive: true, capture: true });
   addEventListener('resize', settle);
   calm.addEventListener('change', settle);
   new ResizeObserver(settle).observe($('main'));
+  settle();
 }
