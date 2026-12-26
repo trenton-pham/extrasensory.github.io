@@ -188,6 +188,11 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bo
 .mark.start span { transform: translateX(-10px); }
 .mark.finish span { transform: translateX(calc(-100% + 10px)); }
 
+.share { font-weight: 400; font-size: 72px; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.slider { position: absolute; inset: 0; }
+.slider .mark { left: 0; }
+.ends { display: flex; justify-content: space-between; margin-top: -40px; }
+
 #tip { position: fixed; z-index: 4; left: 0; top: 0; padding: 4px 8px; background: rgb(7 11 22 / 0.85); color: var(--bone); pointer-events: none; }
 
 @media (max-width: 960px) {
@@ -202,6 +207,8 @@ input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bo
   .lead { font-weight: 300; font-size: 18px; }
   .stage .label { font-size: 12px; }
   .roomy { display: none; }
+  /* Keeps the shapes behind a chart from reading as its data. */
+  .js .chart { background: rgb(7 11 22 / 0.8); box-shadow: 0 0 0 12px rgb(7 11 22 / 0.8); }
   .report { grid-template-columns: 1fr; padding-top: 48px; padding-bottom: 80px; }
   .side { display: none; }
   .explorer, .game { grid-template-columns: 1fr; }

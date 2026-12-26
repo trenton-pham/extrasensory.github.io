@@ -34,8 +34,8 @@ export function startDeck() {
     get panel() { return panels[index]; },
     get slide() { return slide; },
     /** How far the current panel is scrolled, from 0 to 1. */
-    get depth() {
-      const panel = panels[index];
+    get depth() { return deck.depthOf(panels[index]); },
+    depthOf(panel) {
       if (root.classList.contains('deck')) return clamp(panel.scrollTop / Math.max(1, panel.scrollHeight - panel.clientHeight), 0, 1);
       const box = panel.getBoundingClientRect();
       return clamp(-box.top / Math.max(1, box.height - innerHeight), 0, 1);

@@ -1,6 +1,6 @@
 """Generate assets/data/*.json for the site from the hourly dataset and the saved charts.
 
-Usage: python scripts/build_site_data.py path/to/ExtraSensory_hourly.csv
+Usage: python scripts/build_site_data.py path/to/ExtraSensory_hourly.csv path/to/minute_files
 Needs pandas and scikit-learn. Stops if any output disagrees with the README.
 """
 import base64
@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupShuffleSplit
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +21,7 @@ TARGET = "label:SITTING"
 WATCH_MEAN = "watch_acceleration:magnitude_stats:mean"
 WATCH_STD = "watch_acceleration:magnitude_stats:std"
 PHONE_STD = "raw_acc:magnitude_stats:std"
+MOTION_EDGES = [0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.4]  # in g
 
 
 def decode(value):
@@ -130,6 +132,35 @@ def check(df):
     assert all(got == expected for got, expected in facts.values())
 
 
+def motion_curve(minutes):
+    """Sitting rate per level of phone motion, as the points the page interpolates between."""
+    bins = pd.cut(minutes[PHONE_STD], [0, *MOTION_EDGES, np.inf])
+    points = minutes.groupby(bins, observed=True).agg(level=(PHONE_STD, "median"), sitting=(TARGET, "mean"))
+    return points["level"], points["sitting"]
+
+
+def build_motion(folder):
+    carried = ["label:PHONE_IN_HAND", "label:PHONE_IN_POCKET"]
+    files = sorted(Path(folder).glob("*.csv.gz"))
+    assert len(files) == 60, f"expected 60 participants, found {len(files)}"
+    minutes = pd.concat([pd.read_csv(f, usecols=[TARGET, PHONE_STD, *carried]).assign(uuid=f.name) for f in files])
+    minutes = minutes[minutes[carried].eq(1).any(axis=1)].dropna(subset=[TARGET, PHONE_STD])
+
+    scores = []
+    splits = GroupShuffleSplit(n_splits=5, test_size=0.2, random_state=42)
+    for train, test in splits.split(minutes, groups=minutes["uuid"]):
+        level, sitting = motion_curve(minutes.iloc[train])
+        held_out = minutes.iloc[test]
+        guess = np.interp(np.log(held_out[PHONE_STD].clip(lower=1e-6)), np.log(level), sitting)
+        scores.append(roc_auc_score(held_out[TARGET], guess))
+    print(f"phone motion: {len(minutes)} minutes, {minutes['uuid'].nunique()} participants, "
+          f"held-out AUC {np.mean(scores):.3f}")
+    assert np.mean(scores) > 0.65
+
+    level, sitting = motion_curve(minutes)
+    return {"level": level.round(5).tolist(), "sitting": sitting.round(3).tolist()}
+
+
 def write(name, data):
     path = OUT / name
     path.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False))
@@ -140,7 +171,7 @@ def percent(series):
     return [None if pd.isna(v) else round(100 * v, 1) for v in series]
 
 
-def main(csv_path):
+def main(csv_path, minute_folder):
     OUT.mkdir(parents=True, exist_ok=True)
     df = load_hours(csv_path)
     check(df)
@@ -167,7 +198,8 @@ def main(csv_path):
             rounds.itertuples(), rounds[WATCH_STD], rounds[PHONE_STD], rounds[TARGET])
     ])
     write("charts.json", build_charts())
+    write("motion.json", build_motion(minute_folder))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:3])
