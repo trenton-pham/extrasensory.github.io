@@ -18,6 +18,10 @@ export const heatRgb = share => share < 0.5 ? mix(CORAL, AMBER, share * 2)
   : share < 0.75 ? mix(AMBER, TEAL, share * 4 - 2) : mix(TEAL, BLUE, share * 4 - 3);
 export const heat = share => `rgb(${heatRgb(share)})`;
 
+/** Asks for the phone's motion readings. Only iOS shows a prompt, and only from a tap. */
+export const allowMotion = async () => !DeviceMotionEvent.requestPermission
+  || await DeviceMotionEvent.requestPermission().catch(() => 'denied') === 'granted';
+
 /**
  * Calls `move` with each pointer event from press to release. A touch counts
  * only once it slides sideways or lifts as a tap, so scrolling past is safe.

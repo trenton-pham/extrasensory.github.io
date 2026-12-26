@@ -4,6 +4,7 @@ import { mountDial } from './dial.js';
 import { mountExplorer } from './explorer.js';
 import { mountGame } from './game.js';
 import { fitStage, startJourney } from './journey.js';
+import { mountLive } from './live.js';
 import { mountTrace } from './trace.js';
 import { $, $$, calm } from './util.js';
 
@@ -76,7 +77,7 @@ function goStill(reason) {
 wrapTables();
 let moved = false;
 for (const input of ['wheel', 'touchmove', 'keydown']) addEventListener(input, () => { moved = true; }, { once: true, passive: true });
-const [hours, charts, rounds] = (await Promise.allSettled(['hours', 'charts', 'game'].map(load))).map(result => result.value);
+const [hours, charts, rounds, motion] = (await Promise.allSettled(['hours', 'charts', 'game', 'motion'].map(load))).map(result => result.value);
 if (charts) {
   for (const figure of $$('.chart')) {
     const chart = charts[figure.dataset.chart];
@@ -92,8 +93,10 @@ if (rounds) {
   link.hash = '#game';
   link.firstChild.data = $('#game h2').textContent;
 }
+const live = motion && window.DeviceMotionEvent && !matchMedia('(hover: hover) and (pointer: fine)').matches && mountLive($('#live'), motion);
 await document.fonts.ready;
 const deck = startDeck();
+if (live) deck.onChange(() => live(deck.panel.id === 'live'));
 wireNavigation(deck);
 openPlace(deck, moved);
 try {

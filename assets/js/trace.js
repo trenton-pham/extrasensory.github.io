@@ -1,4 +1,4 @@
-import { $, calm, onCalmChange } from './util.js';
+import { $, allowMotion, calm, onCalmChange } from './util.js';
 
 const LENGTH = 150;
 const AXES = [['x', '--bone'], ['y', '--silver'], ['z', '--ash']];
@@ -74,9 +74,9 @@ export function mountTrace(stage, deck) {
       ask.type = 'button';
       ask.textContent = 'Use phone motion';
       ask.addEventListener('click', async () => {
-        const answer = await DeviceMotionEvent.requestPermission().catch(() => 'denied');
+        const allowed = await allowMotion();
         ask.remove();
-        if (answer === 'granted') listen();
+        if (allowed) listen();
       });
       stage.append(ask);
     } else listen();

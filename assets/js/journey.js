@@ -19,6 +19,12 @@ const FIT = {
 };
 const SOLID = new Set(['figure', 'standing']);
 const REGROUP = 700;
+const FAINT = 0.2;
+// Fades the whole canvas behind a phone's text. Overlapping triangles cannot add up past it, so every text color stays above 4.5:1.
+const VEIL = 0.18;
+// On a phone, the shapes behind the text change once per this many screens of reading.
+const SCREENS = 2;
+const DRIFT = 0.4;
 const FALL = 1300;
 const hovers = matchMedia('(hover: hover) and (pointer: fine)');
 const narrow = matchMedia('(max-width: 960px)');
@@ -40,8 +46,13 @@ function listStops(panel) {
     // The watch forms whole, then the hours it has no reading for fall out.
     return [stop.shape === 'missing' ? { ...stop, shape: 'watch', then: stop } : stop];
   }
-  const notes = narrow.matches ? [] : $$('[data-side]', panel);
-  if (!notes.length) return [{ shape: 'signal', alpha: narrow.matches ? 0 : 0.2 }];
+  const notes = $$('[data-side]', panel);
+  if (narrow.matches) {
+    const shapes = [...new Set([...notes.map(note => note.dataset.side), 'signal'])];
+    const count = Math.max(1, Math.round(panel.scrollHeight / innerHeight / SCREENS));
+    return Array.from({ length: count }, (_, i) => ({ shape: shapes[i % shapes.length], panel, slice: [i, count] }));
+  }
+  if (!notes.length) return [{ shape: 'signal', alpha: FAINT }];
   return notes.map(note => ({ shape: note.dataset.side, box: $('.mini', panel), note, notes }));
 }
 
@@ -68,7 +79,18 @@ export function startJourney(data, deck) {
     request();
   };
 
+  /** A shape behind the text: it fills the screen and rises slowly as its slice of the panel scrolls by. */
+  const behind = ({ shape, panel, slice: [i, count] }) => {
+    const [width, height, ox, oy] = FIT[shape], scale = Math.min(innerWidth / width, innerHeight / height);
+    const passed = calm.matches ? 0.5 : clamp(deck.depthOf(panel) * count - i, 0, 1);
+    return {
+      x: innerWidth / 2 + ox * scale, y: innerHeight * (0.5 + DRIFT * (0.5 - passed)) - oy * scale, scale,
+      size: 4, yaw: SOLID.has(shape) ? -0.32 : 0, alpha: 1, outside: 1, veil: VEIL,
+    };
+  };
+
   const place = stop => {
+    if (stop.slice) return behind(stop);
     if (!stop.box) return { x: innerWidth / 2, y: innerHeight * 0.5, scale: innerWidth / 2.4, size: 4, yaw: 0, alpha: stop.alpha, outside: 1 };
     const box = stop.box.getBoundingClientRect(), [width, height, ox, oy] = FIT[stop.shape];
     const scale = Math.min(box.width / width, box.height / height);
@@ -115,6 +137,8 @@ export function startJourney(data, deck) {
     field.pulse = [0, 1];
     if (SOLID.has(shown.shape)) pulseFrom(shown.shape, there, progress);
     else if (SOLID.has(from.shape)) pulseFrom(from.shape, origin, 1 - progress);
+    const { veil: veilA = 1 } = origin, { veil: veilB = 1 } = there;
+    canvas.style.opacity = veilA + (veilB - veilA) * progress;
     field.draw(from.shape, shown.shape, progress, origin, there);
     last = { shape: shown.shape, place: there };
 
@@ -141,7 +165,7 @@ export function startJourney(data, deck) {
   const describe = whole => {
     if (looked === mouse && whole) return;
     looked = mouse;
-    const hour = whole && mouse?.open && last.place.alpha === 1 ? pick(mouse) : -1;
+    const hour = whole && mouse?.open && last.place.alpha === 1 && !last.place.veil ? pick(mouse) : -1;
     tip.hidden = hour < 0;
     if (hour < 0) return;
     const share = hours.sitting[hour];
