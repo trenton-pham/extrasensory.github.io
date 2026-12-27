@@ -1,6 +1,6 @@
 # Can Phone Sensors Detect How Much We Sit?
 
-**Trenton Pham** · Data Science @ UC San Diego · [GitHub](https://github.com/trenton-pham) · [LinkedIn](https://www.linkedin.com/in/trentonpham/)
+**Trenton Pham** · Data Science @ UC San Diego · [My GitHub](https://github.com/trenton-pham) · [My LinkedIn](https://www.linkedin.com/in/trentonpham/)
 
 ## Introduction
 
